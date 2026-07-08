@@ -10,20 +10,26 @@ import pandas as pd
 import unicodedata
 import re
 import os
-import json
 import time
 from google.oauth2.service_account import Credentials
 from datetime import datetime
 
-# ─── CONFIGURAÇÕES ───────────────────────────────────────────
-# As credenciais da service account ficam FORA do código, em um JSON
-# não versionado. O caminho pode ser trocado pela variável de ambiente
-# CREDENCIAIS_GOOGLE (padrão: credenciais.json ao lado deste script).
-CAMINHO_CREDENCIAIS = os.environ.get(
-    "CREDENCIAIS_GOOGLE",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "credenciais.json"),
-)
+# ─── CREDENCIAIS GOOGLE (embutidas) ──────────────────────────
+CREDENCIAIS_DICT = {
+  "type": "service_account",
+  "project_id": "goggle-sheets-bi",
+  "private_key_id": "d287a05d20338baee6b5dbbfabf067f90ef18014",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDpMAWtAN6n7V9y\nGfERai9xvLLMOKBpItl9NrCE5GkKYme8qErxX/eXF0Tml4KgO2pVBHcKQXhndD1N\nO4f9axf0B03yTbqlSs/aF76/3i0xmutvreULTWKvVJu7DW9NnWRCX1brv3OazAwo\nCayLkzHIzQeO7cKecDdJpRDK2Y4+T/jxTzecfeBOH/vyQHRfC99jv+jW4ufn3jV6\neNeiNQUrP07tt/ebO+Rkrp5OpKX5ES9AkzDcPVPlAy4qRsjfvVBPcDTYX4d48+WM\nl04zwQg0Kjh1uRfT2PPBJfrEAB4feDxwG4sej4G5vurwUxRm0Yhbvp5xeVLfuwdv\ndmCPIX4fAgMBAAECggEAbPh2DozTgCIbclTRJNQ8a6hE3c6wl7EjdbIy90dOFv45\ngB4dN4MjTsYe+qte7cYWQLifcHl77MyTQR5KxJBhVzZ6pHrSeB/n1gE2sK8A66d7\n0mqvGIMHVOvzAoyasOiWS7YGBpEnUvV70NIEgg09PJsjpxVQ132VOKMcn87e/Bq6\nzepfKdV64DZkBIxcU4SqCsQjb/5Iak3RUpdtxzZR7D2RqnSV6FTdXNrOobset9ZD\nJsrxTL2ssshtc6Zbs20YmlM5en1ytPJlH6hCavMyQp4WZ0YnQanPCokFe9rBK5P5\n1kVvOUNwiBWv3DHHB590I29+yQZ0d+wlT5HrojMdkQKBgQD6FRCh5B5YbPadncZ/\nXjVRX+supNzzOMk3tp/FfMXuw+UX7Itppa9Z5I3eo32fC+VnM/aVi9fpSMWNr2TX\nM1yRjxzSl2kbmLoQgkh1foaQ3ksc7yFdhCBk7aMfwVf1wfpkkPOtW7tSawhNIQ9A\nWInQpRAA5h8QTgR2jQxW65YBhQKBgQDutJ0IEYHYtnhs1Uz+2eCW0DRvZhW758Dj\nFHjBpQG+VF1+CdTu8sRyrhEsB2uQ/a4WrlsbAeXY8bFcxa4B116WmZNDpVQhqYQX\nl+4IcaQ2haGk71M/RRAR39ToCv8/u+M1Un+BWxbXKItzlNbVqmuptp5Hvn+twr3L\nYekmYDMAUwKBgFGv1cn7uInLtdaQNcle3W2iNjD7OwzbbKadKZ0Zf5HZPRjOdE9j\nBl8Hj+u8XYk5GorWZ2I71p/l3FnGg9rjdQY6yABl4rhX79b6p25xkMT7R2/BEJX6\nVZaCJPl3byLgZMi6rE3hG9P1EDYZaWDsSr/zWsHgaR8rTLvooLI3q7z9AoGBANu7\nlvHea9C555EHqKDQn1U0w4/oQQmABKcEKUTYSAqUTpu/ISv0fbGzWktVaUdGvgJS\n7bqmvJY/pizoK422W3P2WwFiJ1f1W4r8aDmNosQtrubNB6yuPmS1zp7rwJtCsZxc\nHNNOrm/Q+s2irUByaDkJyhnw2kdxhJS7xIt28nvRAoGAFE3Sc2wc0aeW1xFLaIvy\nhb1xL09uByrJZ+Ymw6s5YTISxFzeeCvIH2EhLi6JbtQDrtBaUFLSMiSZNWwtxs0D\n1Dlx5CtW/ycVpX3IfdJ4DAwOps30jEA2vsy71G308VeElC6VqLHfbsJQSN7boeBW\nsi/bAlevrDr83gmuy+WU7PA=\n-----END PRIVATE KEY-----\n",
+  "client_email": "sheets-bi@goggle-sheets-bi.iam.gserviceaccount.com",
+  "client_id": "101019539802555791650",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/sheets-bi%40goggle-sheets-bi.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
 
+# ─── CONFIGURAÇÕES ───────────────────────────────────────────
 SHEETS_ID = "1Rt7fThk8SXJrV3DZ5WSCa22aDhE790sTRj6rrF-qPXM"
 CSV_SAIDA = "/root/Debitos/Motivo de Estornos - Conciliação.csv"
 
@@ -189,9 +195,7 @@ def main():
         "https://spreadsheets.google.com/feeds",
         "https://www.googleapis.com/auth/drive",
     ]
-    with open(CAMINHO_CREDENCIAIS) as arquivo:
-        credenciais = json.load(arquivo)
-    creds = Credentials.from_service_account_info(credenciais, scopes=scopes)
+    creds = Credentials.from_service_account_info(CREDENCIAIS_DICT, scopes=scopes)
     gc = gspread.authorize(creds)
 
     print("📂 Abrindo planilha...")
