@@ -1,0 +1,5 @@
+credenciais.json
+*.csv
+__pycache__/
+*.pyc
+venv/
