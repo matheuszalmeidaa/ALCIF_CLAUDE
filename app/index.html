@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7c3aed" />
+  <title>Alcif — sua vida e finanças em jogo</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Splash / Onboarding -->
+  <div id="onboarding" class="onboarding hidden">
+    <div class="onboarding__inner">
+      <div id="onboardMascot" class="onboard-mascot"></div>
+      <h1 class="onboard-title">Oi! Eu sou o <span class="grad">Zin</span> 👋</h1>
+      <p class="onboard-sub">Vou te ajudar a cuidar da sua <b>vida</b> e do seu <b>bolso</b> — um dia de cada vez, sem pressão e com uma dose de diversão.</p>
+      <label class="field">
+        <span>Como posso te chamar?</span>
+        <input id="onboardName" type="text" placeholder="Seu nome ou apelido" maxlength="24" autocomplete="off" />
+      </label>
+      <button id="onboardStart" class="btn btn--primary btn--block">Bora começar 🚀</button>
+      <p class="onboard-fine">Seus dados ficam só no seu aparelho.</p>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div class="topbar__left">
+        <div id="topMascot" class="top-mascot" title="Zin"></div>
+        <div>
+          <div class="topbar__hello" id="topHello">Olá!</div>
+          <div class="topbar__date" id="topDate"></div>
+        </div>
+      </div>
+      <div class="topbar__right">
+        <div class="chip chip--streak" id="chipStreak" title="Ofensiva de dias ativos">🔥 <span>0</span></div>
+        <div class="chip chip--coin" id="chipCoin" title="Moedas Zin">🪙 <span>0</span></div>
+        <button id="themeToggle" class="icon-btn" title="Tema claro/escuro">🌙</button>
+      </div>
+    </header>
+
+    <!-- XP bar -->
+    <div class="levelbar">
+      <div class="levelbar__badge" id="levelBadge">1</div>
+      <div class="levelbar__track">
+        <div class="levelbar__fill" id="levelFill"></div>
+      </div>
+      <div class="levelbar__xp" id="levelXp">0 / 100 XP</div>
+    </div>
+
+    <main id="view" class="view"></main>
+
+    <nav class="tabbar">
+      <button class="tab is-active" data-route="home"><span class="tab__i">🏠</span><span class="tab__t">Início</span></button>
+      <button class="tab" data-route="habits"><span class="tab__i">🔥</span><span class="tab__t">Hábitos</span></button>
+      <button class="tab" data-route="water"><span class="tab__i">💧</span><span class="tab__t">Água</span></button>
+      <button class="tab" data-route="finance"><span class="tab__i">💰</span><span class="tab__t">Finanças</span></button>
+      <button class="tab" data-route="board"><span class="tab__i">📋</span><span class="tab__t">Quadro</span></button>
+    </nav>
+  </div>
+
+  <!-- Toast + modal roots -->
+  <div id="toasts" class="toasts"></div>
+  <div id="modalRoot"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/mascot.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
