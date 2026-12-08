@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Trocar senha{% endblock %}
+{% block conteudo %}
+<main class="caixa-login">
+  <h2>Trocar senha</h2>
+  {% if usuario.trocar_senha %}<p class="aviso">Primeiro acesso: defina sua senha pessoal para continuar.</p>{% endif %}
+  <form method="post" action="/trocar-senha">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Senha atual <input name="atual" type="password" required autocomplete="current-password"></label>
+    <label>Nova senha <input name="nova" type="password" required minlength="8" autocomplete="new-password"></label>
+    <label>Confirmar nova senha <input name="confirmar" type="password" required minlength="8" autocomplete="new-password"></label>
+    {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
+    <p class="fraco">Mínimo de 8 caracteres, com letras e números.</p>
+    <button class="botao" type="submit">Salvar</button>
+  </form>
+</main>
+{% endblock %}

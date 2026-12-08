@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Apresentação · {{ pagina.titulo }}{% endblock %}
+{% block body_class %}modo-apresentacao{% endblock %}
+{% block topo %}{% endblock %}
+{% block conteudo %}
+<div class="palco">
+  <div class="slide-16x9">
+    {% if d.selecionar_gerente %}{% include "selecionar_gerente.html" %}{% else %}{% include pagina.template %}{% endif %}
+  </div>
+</div>
+<nav class="controles-apresentacao">
+  <a href="/tela/{{ pagina.id }}" title="Sair (Esc)">✕ Sair</a>
+  <a id="ant" href="/apresentacao?n={{ n - 1 }}&empresa={{ empresa }}" class="{{ 'desligado' if n == 0 }}">◀</a>
+  <span>{{ n + 1 }} / {{ total }}</span>
+  <a id="prox" href="/apresentacao?n={{ n + 1 }}&empresa={{ empresa }}" class="{{ 'desligado' if n + 1 >= total }}">▶</a>
+  <button type="button" onclick="document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()">Tela cheia</button>
+</nav>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { {% if n + 1 < total %}location.href = document.getElementById('prox').href;{% endif %} }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { {% if n > 0 %}location.href = document.getElementById('ant').href;{% endif %} }
+    if (e.key === 'Escape' && !document.fullscreenElement) { location.href = '/tela/{{ pagina.id }}'; }
+  });
+</script>
+{% endblock %}

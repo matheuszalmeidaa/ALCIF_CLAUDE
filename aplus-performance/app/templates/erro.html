@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}Erro {{ status }}{% endblock %}
+{% block conteudo %}
+<main class="caixa-login">
+  <h2>{{ 'Acesso negado' if status == 403 else 'Ops' }}</h2>
+  <p>{{ detalhe }}</p>
+  <p><a class="botao" href="javascript:history.back()">Voltar</a> <a href="/">Início</a></p>
+</main>
+{% endblock %}

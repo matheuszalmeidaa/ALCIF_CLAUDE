@@ -1,0 +1,26 @@
+{% from "_macros.html" import cabecalho, comparativo, tabela_bancos, tabela_convenios, grafico, spread_parceiros %}
+<section class="slide slide-denso">
+  {{ cabecalho(d.lider.titulo or "ALCIF MAIS", mes_texto, lider=d.lider, sub="Evolução de indicadores") }}
+  <div class="slide-corpo grade-3">
+    <div>
+      <h3 class="primeiro">Indicadores</h3>
+      {{ comparativo([("Média " ~ nome_empresa, d.alcif), ("Desempenho", d.desempenho)], abaixo=d.desempenho) }}
+      <h3>UFs</h3>
+      <table class="tab compacta">
+        <thead><tr><th>UF</th><th class="num">Share INSS</th><th class="num">Municípios</th><th class="num">No corte</th><th class="num">Presentes</th></tr></thead>
+        <tbody>{% for u in d.ufs %}<tr><td>{{ u.uf }}</td><td class="num">{{ u.ms_inss|pct(2) }}</td><td class="num">{{ u.municipios }}</td><td class="num">{{ u.acima }}</td><td class="num">{{ u.presentes }}</td></tr>
+        {% else %}<tr><td colspan="5" class="vazio">Sem UFs na hierarquia.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div>
+      <h3 class="primeiro">Principais bancos</h3>{{ tabela_bancos(d.bancos, com_mercado=false) }}
+      <h3>Principais convênios</h3>{{ tabela_convenios(d.convenios) }}
+      <h3>Spread de parceiros</h3>
+      {{ spread_parceiros(d.spread_parc) }}
+    </div>
+    <div>
+      <h3 class="primeiro">Evolução 3 meses</h3>{{ grafico(d.g_evolucao, 230) }}
+      <h3>Comparativo spread</h3>{{ grafico(d.g_spread, 190) }}
+    </div>
+  </div>
+</section>

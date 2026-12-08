@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Conferência{% endblock %}
+{% block conteudo %}
+<main class="admin">
+  <h2>Conferência das bases</h2>
+  <p class="fraco">Use para bater os números com o BI antes de apresentar.</p>
+
+  <h3>Pendências de cadastro</h3>
+  {% if avisos %}<ul class="avisos">{% for a in avisos %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% else %}<p class="verde">Nenhuma pendência: todo gerente, convênio, banco e município da produção está cadastrado.</p>{% endif %}
+
+  <h3>Totais por mês</h3>
+  <table class="tab">
+    <thead><tr><th>Mês</th><th class="num">Linhas produção</th><th class="num">Produção</th><th class="num">Receita</th><th class="num">Resultado</th><th class="num">Ativos</th><th class="num">Produzindo</th><th class="num">Mercado INSS</th></tr></thead>
+    <tbody>{% for r in por_mes %}
+      <tr><td>{{ r.mes }}</td><td class="num">{{ r.linhas_prod|inteiro }}</td><td class="num">{{ r.producao|brl }}</td><td class="num">{{ r.receita|brl }}</td>
+        <td class="num">{{ r.resultado|brl }}</td><td class="num">{{ r.ativos|inteiro }}</td><td class="num">{{ r.produzindo|inteiro }}</td><td class="num">{{ r.mercado|brl }}</td></tr>
+    {% else %}<tr><td colspan="8" class="vazio">Sem dados.</td></tr>{% endfor %}</tbody>
+  </table>
+
+  <h3>Produção por superintendência / regional · {{ mes }}</h3>
+  <table class="tab">
+    <thead><tr><th>Superintendência</th><th>Regional</th><th class="num">Gerentes com produção</th><th class="num">Produção</th></tr></thead>
+    <tbody>{% for r in por_sup %}
+      <tr><td>{{ r.sup }}</td><td>{{ r.reg }}</td><td class="num">{{ r.gerentes }}</td><td class="num">{{ r.producao|brl }}</td></tr>
+    {% else %}<tr><td colspan="4" class="vazio">Sem produção.</td></tr>{% endfor %}</tbody>
+  </table>
+</main>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<main class="admin">
+  <h2>Usuários</h2>
+  <p class="fraco">Cada login enxerga só a própria hierarquia. Admin e Admin visualizador veem tudo; só o Admin importa bases e gerencia usuários.</p>
+
+  <details class="cartao" open>
+    <summary>Novo usuário</summary>
+    <form method="post" action="/admin/usuarios" class="form-linha">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Login <input name="login" required pattern="[^\s]+" placeholder="matheus.almeida"></label>
+      <label>Nome <input name="nome" required></label>
+      <label>Perfil
+        <select name="perfil" required data-perfil>
+          {% for k, v in PERFIS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Vínculo na hierarquia
+        <select name="codigo" data-codigo>
+          <option value="">— (admin)</option>
+          {% for nivel, rows in codigos.items() %}
+            <optgroup label="{{ PERFIS[nivel] }}" data-nivel="{{ nivel }}">
+              {% for r in rows %}<option value="{{ r.c }}" data-nivel="{{ nivel }}">{{ r.n }} ({{ r.c }})</option>{% endfor %}
+            </optgroup>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="botao" type="submit">Criar</button>
+    </form>
+    <p class="nota">A senha temporária aparece no topo da página depois de criar. A pessoa troca no primeiro acesso.</p>
+  </details>
+
+  <table class="tab admin-tab">
+    <thead><tr><th>Login</th><th>Nome</th><th>Perfil</th><th>Vínculo</th><th>Ativo</th><th>Último acesso</th><th></th></tr></thead>
+    <tbody>
+    {% for u in usuarios %}
+      <tr class="{{ 'inativo' if not u.ativo }}">
+          <td>{{ u.login }}</td>
+          <td><input form="f{{ u.id }}" name="nome" value="{{ u.nome }}" required></td>
+          <td><select form="f{{ u.id }}" name="perfil" data-perfil>{% for k, v in PERFIS.items() %}<option value="{{ k }}" {{ 'selected' if k == u.perfil }}>{{ v }}</option>{% endfor %}</select></td>
+          <td>
+            <select form="f{{ u.id }}" name="codigo" data-codigo>
+              <option value="">—</option>
+              {% for nivel, rows in codigos.items() %}
+                <optgroup label="{{ PERFIS[nivel] }}" data-nivel="{{ nivel }}">
+                  {% for r in rows %}<option value="{{ r.c }}" data-nivel="{{ nivel }}" {{ 'selected' if u.perfil == nivel and u.codigo_hierarquia == r.c }}>{{ r.n }} ({{ r.c }})</option>{% endfor %}
+                </optgroup>
+              {% endfor %}
+            </select>
+            {% if u.codigo_hierarquia and (u.perfil ~ ':' ~ u.codigo_hierarquia) not in nomes %}<span class="erro">código {{ u.codigo_hierarquia }} não existe mais</span>{% endif %}
+          </td>
+          <td><select form="f{{ u.id }}" name="ativo"><option value="1" {{ 'selected' if u.ativo }}>Sim</option><option value="0" {{ 'selected' if not u.ativo }}>Não</option></select></td>
+          <td class="fraco">{{ u.ultimo_login or '—' }}</td>
+          <td class="acoes">
+            <form id="f{{ u.id }}" method="post" action="/admin/usuarios/{{ u.id }}">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><button class="botao mini" type="submit">Salvar</button>
+            </form>
+            <form method="post" action="/admin/usuarios/{{ u.id }}/senha" onsubmit="return confirm('Gerar nova senha temporária para este usuário?')">
+              <input type="hidden" name="csrf" value="{{ csrf }}"><button class="botao mini secundario" type="submit">Resetar senha</button>
+            </form>
+          </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Mostra só os códigos do nível escolhido no perfil.
+  document.querySelectorAll('[data-perfil]').forEach(function (sel) {
+    var scope = sel.closest('tr') || sel.closest('form');
+    var cod = scope.querySelector('[data-codigo]');
+    function aplicar() {
+      cod.querySelectorAll('optgroup').forEach(function (g) { g.hidden = g.dataset.nivel !== sel.value; g.disabled = g.hidden; });
+      var atual = cod.selectedOptions[0];
+      if (atual && atual.dataset.nivel && atual.dataset.nivel !== sel.value) cod.value = '';
+    }
+    sel.addEventListener('change', aplicar); aplicar();
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Parâmetros{% endblock %}
+{% block conteudo %}
+<main class="admin">
+  <h2>Parâmetros de cálculo</h2>
+  <p class="fraco">Regras que estavam em aberto no mapeamento ficam aqui, para ajustar sem mexer no código.</p>
+  <form method="post" action="/admin/parametros" class="form-param">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for p in params %}
+      <label><code>{{ p.chave }}</code>
+        {% if p.chave == 'meta_share_regra' %}
+          <select name="{{ p.chave }}"><option value="fixa" {{ 'selected' if p.valor == 'fixa' }}>fixa</option><option value="maior" {{ 'selected' if p.valor == 'maior' }}>maior</option></select>
+        {% elif p.chave == 'presenca_criterio' %}
+          <select name="{{ p.chave }}"><option value="ativo" {{ 'selected' if p.valor == 'ativo' }}>ativo</option><option value="produzindo" {{ 'selected' if p.valor == 'produzindo' }}>produzindo</option></select>
+        {% elif p.chave == 'variacao_base' %}
+          <select name="{{ p.chave }}"><option value="anterior" {{ 'selected' if p.valor == 'anterior' }}>anterior</option><option value="atual" {{ 'selected' if p.valor == 'atual' }}>atual</option></select>
+        {% else %}
+          <input name="{{ p.chave }}" value="{{ p.valor }}" inputmode="decimal" pattern="[0-9.,]+">
+        {% endif %}
+        <small>{{ p.descricao }}</small>
+      </label>
+    {% endfor %}
+    <button class="botao" type="submit">Salvar</button>
+  </form>
+</main>
+{% endblock %}

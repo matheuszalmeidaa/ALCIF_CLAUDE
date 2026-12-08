@@ -1,0 +1,17 @@
+{% from "_macros.html" import cabecalho, avatar %}
+<section class="slide">
+  {{ cabecalho(d.lider.titulo or "Equipe", mes_texto, lider=d.lider, sub="Equipe") }}
+  <div class="slide-corpo">
+    <div class="grade-equipe">
+      {% for p in d.equipe %}
+        <a class="card-pessoa" href="/tela/{{ 'p14' if p.nivel == 'gerente' else 'p11' }}?escopo={{ p.nivel }}:{{ p.codigo|urlencode }}">
+          {{ avatar(p.nome, p.foto) }}
+          <strong>{{ p.nome }}</strong>
+          <small>{{ p.cargo }}{% if p.uf %} · {{ p.uf|replace(',', ' · ') }}{% endif %}</small>
+        </a>
+      {% else %}
+        <p class="vazio">{{ 'Visão de gerente: sem equipe abaixo.' if esc_tela.nivel == 'gerente' else 'Sem equipe cadastrada na hierarquia.' }}</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>

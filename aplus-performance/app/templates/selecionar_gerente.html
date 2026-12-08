@@ -1,0 +1,18 @@
+{% from "_macros.html" import avatar, cabecalho %}
+<section class="slide">
+  {{ cabecalho(pagina.titulo, mes_texto, sub="Escolha o gerente") }}
+  <div class="slide-corpo">
+    <div class="grade-equipe">
+      {% for g in d.gerentes %}
+        <a class="card-pessoa" href="/tela/{{ pagina.id }}?escopo=gerente:{{ g.cod_gerente|urlencode }}">
+          {{ avatar(g.nome_gerente, g.foto_url) }}
+          <strong>{{ g.nome_gerente }}</strong>
+          <small>{{ g.cargo or 'Gerente' }}{% if g.uf %} · {{ g.uf }}{% endif %}</small>
+          <small class="fraco">{{ g.nome_regional }}</small>
+        </a>
+      {% else %}
+        <p class="vazio">Nenhum gerente nessa visão.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>

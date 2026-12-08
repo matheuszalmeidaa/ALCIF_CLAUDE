@@ -1,0 +1,77 @@
+"""O filtro por hierarquia não pode ser furado pela URL."""
+
+
+def _gerentes(bases, regional):
+    h = bases["hierarquia"]
+    return h[h.cod_regional == regional]
+
+
+def test_regional_ve_a_propria_regional(cliente):
+    c = cliente("reg.nnordeste")
+    assert c.get("/tela/p12").status_code == 200
+    assert c.get("/tela/p12?escopo=regional:R02").status_code == 200
+
+
+def test_regional_nao_ve_outra_regional(cliente, bases):
+    c = cliente("reg.nnordeste")
+    assert c.get("/tela/p12?escopo=regional:R01").status_code == 403
+    assert c.get("/tela/p12?escopo=superintendente:S01").status_code == 403
+    assert c.get("/tela/p12?escopo=empresa").status_code == 403
+    outro = _gerentes(bases, "R01").iloc[0].cod_gerente
+    assert c.get(f"/tela/p14?escopo=gerente:{outro}").status_code == 403
+    proprio = _gerentes(bases, "R02").iloc[0].cod_gerente
+    assert c.get(f"/tela/p14?escopo=gerente:{proprio}").status_code == 200
+
+
+def test_apresentacao_do_regional_so_tem_a_equipe_dele(cliente, bases):
+    c = cliente("reg.nnordeste")
+    html = c.get("/apresentacao/completa?escopo=regional:R02").text
+    for nome in _gerentes(bases, "R02").nome_gerente:
+        assert nome in html
+    for nome in bases["hierarquia"][bases["hierarquia"].cod_regional != "R02"].nome_gerente:
+        assert nome not in html, nome
+
+
+def test_gerente_so_ve_ele_mesmo(cliente, bases):
+    c = cliente("ger.g001")
+    assert c.get("/tela/p14").status_code == 200
+    outro = bases["hierarquia"].iloc[1].cod_gerente
+    assert c.get(f"/tela/p14?escopo=gerente:{outro}").status_code == 403
+    assert c.get("/tela/p12?escopo=regional:R01").status_code == 403
+
+
+def test_escopo_mal_formado(cliente):
+    c = cliente("reg.nnordeste")
+    assert c.get("/tela/p12?escopo=regional:R02' OR 1=1--").status_code == 403
+    assert c.get("/tela/p12?escopo=xpto").status_code == 400
+
+
+def test_superintendente_ve_regionais_dele(cliente):
+    c = cliente("sup.nordeste")
+    assert c.get("/tela/p12?escopo=regional:R01").status_code == 200
+    assert c.get("/tela/p12?escopo=regional:R02").status_code == 200
+    assert c.get("/tela/p12?escopo=regional:R03").status_code == 403
+    assert c.get("/tela/p12?escopo=superintendente:S02").status_code == 403
+
+
+def test_admin_visualizador_ve_tudo_mas_nao_administra(cliente):
+    c = cliente("visualizador")
+    assert c.get("/tela/p12?escopo=regional:R03").status_code == 200
+    assert c.get("/tela/p12?escopo=empresa").status_code == 200
+    assert c.get("/admin/importar").status_code == 403
+    assert c.get("/admin/usuarios").status_code == 403
+
+
+def test_telas_da_empresa_iguais_para_todos(cliente):
+    """P04 (visão empresa) mostra o mesmo número para o regional e para o admin."""
+    import re
+    a = cliente("visualizador").get("/tela/p04").text
+    r = cliente("reg.nnordeste").get("/tela/p04").text
+    pega = lambda html: re.findall(r'class="cr-atual">([^<]+)<', html)
+    assert pega(a) and pega(a) == pega(r)
+
+
+def test_sem_login_redireciona(cliente):
+    c = cliente()
+    r = c.get("/tela/p04", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/login")

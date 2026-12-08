@@ -1,0 +1,25 @@
+{% from "_macros.html" import cabecalho %}
+{% set m = d.meta %}
+<section class="slide">
+  {{ cabecalho(d.lider.titulo or "ALCIF MAIS", mes_texto, lider=d.lider, sub="Meta de produção INSS por UF") }}
+  <div class="slide-corpo duas-col largura-70-30">
+    <table class="tab">
+      <thead><tr><th>UF</th><th class="num">Mercado INSS</th><th class="num">Marketshare</th><th class="num">Produção INSS</th><th class="num">Meta share</th><th class="num">Meta produção</th><th class="num">Falta</th></tr></thead>
+      <tbody>
+        {% for l in m.linhas %}
+        <tr><td>{{ l.uf }}</td><td class="num">{{ l.mercado|brl_curto }}</td><td class="num">{{ l.share|pct(2) }}</td><td class="num">{{ l.producao_inss|brl_curto }}</td>
+          <td class="num">{{ l.meta_share|pct(2) }}</td><td class="num">{{ l.meta_producao|brl_curto }}</td>
+          <td class="num">{% if l.crescimento is none %}—{% elif l.crescimento <= 0 %}<span class="verde">meta batida</span>{% else %}{{ l.crescimento|pct(0) }}{% endif %}</td></tr>
+        {% else %}<tr><td colspan="7" class="vazio">Sem mercado INSS para as UFs dessa visão.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <div class="pilha-kpis">
+      <div><span class="rotulo">Mercado INSS</span><span class="valor">{{ m.mercado|brl_curto }}</span></div>
+      <div><span class="rotulo">Marketshare INSS</span><span class="valor">{{ m.share|pct(2) }}</span></div>
+      <div><span class="rotulo">Produção INSS</span><span class="valor">{{ m.producao_inss|brl_curto }}</span></div>
+      <div><span class="rotulo">Meta share</span><span class="valor">{{ m.meta_share|pct(2) }}</span></div>
+      <div><span class="rotulo">Meta produção</span><span class="valor">{{ m.meta_producao|brl_curto }}</span></div>
+      <div class="destaque"><span class="rotulo">Crescimento necessário</span><span class="valor">{% if m.crescimento is none %}—{% elif m.crescimento <= 0 %}Meta batida{% else %}{{ m.crescimento|pct(0) }}{% endif %}</span></div>
+    </div>
+  </div>
+</section>

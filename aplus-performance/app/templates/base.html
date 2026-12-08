@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block titulo %}A+ Performance{% endblock %} · {{ nome_empresa }}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block topo %}
+<header class="topo">
+  <a class="marca" href="/"><span class="marca-a">A+</span> Performance</a>
+  {% if usuario %}
+  <nav class="menu-admin">
+    {% if usuario.is_admin %}
+      <a href="/admin/importar">Importar bases</a>
+      <a href="/admin/conferencia">Conferência</a>
+      <a href="/admin/usuarios">Usuários</a>
+      <a href="/admin/parametros">Parâmetros</a>
+    {% endif %}
+  </nav>
+  <div class="usuario">
+    <span>{{ usuario.nome }} <small>{{ usuario.perfil_nome }}</small></span>
+    <a href="/trocar-senha">Senha</a>
+    <a href="/sair">Sair</a>
+  </div>
+  {% endif %}
+</header>
+{% endblock %}
+{% for f in flashes or [] %}<div class="flash flash-{{ f.tipo }}">{{ f.texto }}</div>{% endfor %}
+{% block conteudo %}{% endblock %}
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

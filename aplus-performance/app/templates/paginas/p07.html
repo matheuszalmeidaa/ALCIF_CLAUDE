@@ -1,0 +1,12 @@
+{% from "_macros.html" import cabecalho, grafico %}
+<section class="slide">
+  {{ cabecalho("Marketshare INSS por UF", mes_texto) }}
+  <div class="slide-corpo">
+    <div class="faixa-kpis">
+      <div><span class="valor">{{ d.ms.share|pct(2) }}</span><span class="rotulo">Marketshare INSS</span></div>
+      <div><span class="valor">{{ d.ms.producao_inss|brl_curto }}</span><span class="rotulo">Produção INSS</span></div>
+      <div><span class="valor">{{ d.ms.mercado|brl_curto }}</span><span class="rotulo">Mercado INSS</span></div>
+    </div>
+    {{ grafico(d.grafico, 330) }}
+  </div>
+</section>

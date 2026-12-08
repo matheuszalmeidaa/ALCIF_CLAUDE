@@ -1,0 +1,12 @@
+{% from "_macros.html" import cabecalho, grafico %}
+<section class="slide">
+  {{ cabecalho("Marketshare de municípios", mes_texto, sub="Presença em municípios com " ~ (d.mun.pop_min|inteiro) ~ "+ habitantes") }}
+  <div class="slide-corpo">
+    <div class="faixa-kpis">
+      <div><span class="valor">{{ d.mun.share|pct }}</span><span class="rotulo">Marketshare de municípios</span></div>
+      <div><span class="valor">{{ d.mun.presentes|inteiro }}</span><span class="rotulo">Municípios presentes</span></div>
+      <div><span class="valor">{{ d.mun.acima|inteiro }}</span><span class="rotulo">Municípios no corte</span></div>
+    </div>
+    {{ grafico(d.grafico, 330) }}
+  </div>
+</section>

@@ -1,0 +1,113 @@
+{% macro avatar(nome, foto, tamanho="md") -%}
+  {%- if foto -%}
+    <img class="avatar avatar-{{ tamanho }}" src="{{ foto }}" alt="{{ nome }}" loading="lazy"
+         onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar avatar-{{ tamanho }} avatar-txt',textContent:'{{ nome|iniciais }}'}))">
+  {%- else -%}
+    <span class="avatar avatar-{{ tamanho }} avatar-txt">{{ nome|iniciais }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro pilula(valor) -%}
+  {%- if valor is none -%}<span class="pilula neutra">—</span>
+  {%- elif valor >= 0 -%}<span class="pilula alta">▲ {{ valor|pct_sinal }}</span>
+  {%- else -%}<span class="pilula baixa">▼ {{ valor|pct_sinal }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro grafico(cfg, altura=260) -%}
+  <div class="grafico" style="height: {{ '%.2f'|format(altura / 15) }}em"><canvas data-chart='{{ cfg|tojson }}'></canvas></div>
+{%- endmacro %}
+
+{% macro cabecalho(titulo, mes_texto, lider=none, sub=none) -%}
+  <header class="slide-cab">
+    <div class="slide-titulo">
+      {% if lider and lider.nome %}{{ avatar(lider.nome, lider.foto, "lg") }}{% endif %}
+      <div>
+        <h1>{{ titulo }}</h1>
+        {% if sub %}<p class="slide-sub">{{ sub }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="slide-marca"><span>{{ nome_empresa }}</span><small>{{ mes_texto }}</small></div>
+  </header>
+{%- endmacro %}
+
+{% macro logo_ou_nome(nome, logo) -%}
+  {%- if logo -%}<img class="logo" src="{{ logo }}" alt="{{ nome }}" loading="lazy">{%- endif -%}
+  <strong>{{ nome }}</strong>
+{%- endmacro %}
+
+{% macro tabela_bancos(bancos, com_mercado=true) -%}
+  <table class="tab">
+    <thead><tr><th>Banco</th><th class="num">Produção</th><th class="num">% total</th><th class="num">Resultado</th>
+      <th class="num">Spread</th>{% if com_mercado %}<th class="num">Share INSS</th><th class="num">Mercado</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for b in bancos %}
+      <tr><td class="com-logo">{{ logo_ou_nome(b.nome, b.logo) }}</td><td class="num">{{ b.producao|brl_curto }}</td>
+        <td class="num">{{ b.pct_total|pct }}</td><td class="num">{{ b.resultado|brl_curto }}</td>
+        <td class="num">{{ b.spread|pct(2) }}</td>
+        {% if com_mercado %}<td class="num">{{ b.ms_inss|pct(2) }}</td><td class="num">{{ b.colocacao or "—" }}</td>{% endif %}</tr>
+    {% else %}<tr><td colspan="7" class="vazio">Sem produção no mês.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+{%- endmacro %}
+
+{% macro tabela_convenios(convenios) -%}
+  <table class="tab">
+    <thead><tr><th>Convênio</th><th class="num">Produção</th><th class="num">% total</th><th class="num">Resultado</th><th class="num">Spread</th></tr></thead>
+    <tbody>
+    {% for c in convenios %}
+      <tr><td class="com-logo">{{ logo_ou_nome(c.convenio, c.logo) }}</td><td class="num">{{ c.producao|brl_curto }}</td>
+        <td class="num">{{ c.pct_total|pct }}</td><td class="num">{{ c.resultado|brl_curto }}</td><td class="num">{{ c.spread|pct(2) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="vazio">Sem produção no mês.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+{%- endmacro %}
+
+{% macro comparativo(colunas, abaixo=none) -%}
+  {#- colunas: lista de (titulo, bloco); a última é o destaque (Desempenho). abaixo: bloco com Gerentes abaixo da média -#}
+  {%- set linhas = [
+      ("Produção por gerente", "producao_por_gerente", "brl_curto"),
+      ("Cadastros por gerente", "cadastros_por_gerente", "dec"),
+      ("Ativos por gerente", "ativos_por_gerente", "dec"),
+      ("Produzindo por gerente", "produzindo_por_gerente", "dec"),
+      ("Produtividade da carteira", "produtividade", "pct"),
+      ("Presença em municípios", "ms_municipios", "pct"),
+      ("Marketshare INSS", "ms_inss", "pct2"),
+      ("Spread", "spread", "pct2"),
+      ("Resultado por gerente", "resultado_por_gerente", "brl_curto"),
+  ] -%}
+  <table class="tab comparativo">
+    <thead><tr><th>Indicador</th>{% for t, _ in colunas %}<th class="num {{ 'col-destaque' if loop.last }}">{{ t }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for rotulo, campo, fmt in linhas %}
+      <tr><td>{{ rotulo }}</td>
+        {% for t, b in colunas %}
+          {%- set v = b[campo] -%}
+          <td class="num {{ 'col-destaque' if loop.last }}">{% if fmt == 'brl_curto' %}{{ v|brl_curto }}{% elif fmt == 'pct' %}{{ v|pct }}{% elif fmt == 'pct2' %}{{ v|pct(2) }}{% else %}{{ v|decimal(1) }}{% endif %}</td>
+        {% endfor %}</tr>
+      {% if abaixo and campo == 'producao_por_gerente' and abaixo.abaixo_media_producao is not none %}
+        <tr class="sub"><td>Gerentes abaixo da média (de {{ abaixo.qtd_gerentes }})</td>{% for _ in colunas %}<td class="num {{ 'col-destaque' if loop.last }}">{{ abaixo.abaixo_media_producao if loop.last else '' }}</td>{% endfor %}</tr>
+      {% endif %}
+      {% if abaixo and campo == 'resultado_por_gerente' and abaixo.abaixo_media_resultado is not none %}
+        <tr class="sub"><td>Gerentes abaixo da média (resultado)</td>{% for _ in colunas %}<td class="num {{ 'col-destaque' if loop.last }}">{{ abaixo.abaixo_media_resultado if loop.last else '' }}</td>{% endfor %}</tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+{%- endmacro %}
+
+{% macro spread_parceiros(sp) -%}
+  <table class="tab compacta">
+    <thead><tr><th>Melhor spread</th><th class="num">Produção</th><th class="num">Spread</th></tr></thead>
+    <tbody>
+      {% for p in sp.melhores %}<tr><td>{{ p.nome }}</td><td class="num">{{ p.producao|brl_curto }}</td><td class="num forte verde">{{ p.spread|pct(2) }}</td></tr>
+      {% else %}<tr><td colspan="3" class="vazio">Sem parceiros acima de {{ sp.minimo|brl }} com receita.</td></tr>{% endfor %}
+    </tbody>
+    {% if sp.piores %}
+    <thead><tr><th>Pior spread</th><th class="num">Produção</th><th class="num">Spread</th></tr></thead>
+    <tbody>
+      {% for p in sp.piores %}<tr><td>{{ p.nome }}</td><td class="num">{{ p.producao|brl_curto }}</td><td class="num forte vermelho">{{ p.spread|pct(2) }}</td></tr>{% endfor %}
+    </tbody>
+    {% endif %}
+  </table>
+  <p class="nota">Só parceiros com produção a partir de {{ sp.minimo|brl }} no mês.</p>
+{%- endmacro %}

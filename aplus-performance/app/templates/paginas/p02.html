@@ -1,0 +1,12 @@
+{% from "_macros.html" import cabecalho %}
+<section class="slide">
+  {{ cabecalho("Estrutura comercial", mes_texto) }}
+  <div class="slide-corpo centro">
+    <div class="kpis-grandes">
+      <div class="kpi-grande"><span class="valor">{{ d.e.superintendentes|inteiro }}</span><span class="rotulo">Superintendentes</span></div>
+      <div class="kpi-grande"><span class="valor">{{ d.e.regionais|inteiro }}</span><span class="rotulo">Regionais</span></div>
+      <div class="kpi-grande"><span class="valor">{{ d.e.gerentes|inteiro }}</span><span class="rotulo">Gerentes / supervisores</span></div>
+      <div class="kpi-grande destaque"><span class="valor">{{ d.e.parceiros_ativos|inteiro }}</span><span class="rotulo">Parceiros ativos</span></div>
+    </div>
+  </div>
+</section>

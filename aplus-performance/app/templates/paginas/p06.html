@@ -1,0 +1,8 @@
+{% from "_macros.html" import cabecalho, grafico %}
+<section class="slide">
+  {{ cabecalho("Marketshare por banco (INSS)", mes_texto, sub="Somente bancos que a empresa opera") }}
+  <div class="slide-corpo duas-col largura-70-30">
+    {{ grafico(d.grafico, 380) }}
+    <div class="kpi-grande destaque"><span class="valor">{{ d.ms.share|pct(2) }}</span><span class="rotulo">Marketshare INSS nesses bancos</span></div>
+  </div>
+</section>

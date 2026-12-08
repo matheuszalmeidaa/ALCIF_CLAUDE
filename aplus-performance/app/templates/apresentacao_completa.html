@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Apresentação completa · {{ mes_texto }}{% endblock %}
+{% block body_class %}modo-impressao{% endblock %}
+{% block topo %}
+<div class="barra-impressao">
+  <strong>{{ slides|length }} slides · {{ mes_texto }}</strong>
+  <span>Use <kbd>Ctrl</kbd>+<kbd>P</kbd> → “Salvar como PDF”, orientação paisagem, margens “Nenhuma”, com gráficos de fundo.</span>
+  <button type="button" onclick="window.print()">Imprimir / PDF</button>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% for s in slides %}
+  {% set d = s.d %}{% set pagina = s.pagina %}{% set esc_tela = s.esc_tela %}
+  <div class="slide-16x9 pagina-impressa">
+    {% if d.selecionar_gerente %}{% include "selecionar_gerente.html" %}{% else %}{% include pagina.template %}{% endif %}
+  </div>
+{% endfor %}
+{% endblock %}

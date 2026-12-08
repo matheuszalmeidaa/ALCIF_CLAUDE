@@ -1,0 +1,14 @@
+{% from "_macros.html" import cabecalho, grafico %}
+<section class="slide">
+  {{ cabecalho("Produção histórica", mes_texto) }}
+  <div class="slide-corpo duas-col largura-60-40">
+    {{ grafico(d.grafico, 400) }}
+    <table class="tab compacta">
+      <thead><tr><th></th>{% for r in d.h.rotulos %}<th class="num">{{ r }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for s in d.h.series %}<tr><td>{{ s.grupo }}</td>{% for v in s.valores %}<td class="num">{{ v|brl_curto }}</td>{% endfor %}</tr>{% endfor %}
+        <tr class="total"><td>Total</td>{% for t in d.h.totais %}<td class="num">{{ t|brl_curto }}</td>{% endfor %}</tr>
+      </tbody>
+    </table>
+  </div>
+</section>

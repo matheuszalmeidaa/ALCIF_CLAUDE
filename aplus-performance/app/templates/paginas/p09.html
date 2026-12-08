@@ -1,0 +1,10 @@
+{% from "_macros.html" import cabecalho, tabela_bancos, tabela_convenios %}
+<section class="slide">
+  {{ cabecalho("Principais bancos e convênios", mes_texto) }}
+  <div class="slide-corpo">
+    <h3>Principais bancos</h3>
+    {{ tabela_bancos(d.bancos) }}
+    <h3>Principais convênios</h3>
+    {{ tabela_convenios(d.convenios) }}
+  </div>
+</section>

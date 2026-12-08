@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}{{ pagina.titulo }}{% endblock %}
+{% block conteudo %}
+<div class="layout">
+  <aside class="lateral">
+    <form class="filtros" method="get" action="/tela/{{ pagina.id }}">
+      <label>Mês de referência
+        <select name="mes" onchange="this.form.submit()">
+          {% for m in meses %}<option value="{{ m }}" {{ 'selected' if m == mes }}>{{ m[5:7] }}/{{ m[:4] }}</option>{% endfor %}
+        </select>
+      </label>
+      {% if opcoes|length > 1 %}
+      <label>Visão
+        <select name="escopo" onchange="this.form.submit()">
+          {% for o in opcoes %}<option value="{{ o.chave }}" {{ 'selected' if o.chave == escopo.chave }}>{% for _ in range(o.nivel - 1 if o.nivel > 1 else 0) %}&emsp;{% endfor %}{{ o.rotulo }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+    </form>
+    <nav class="paginas">
+      <h4>Visão empresa</h4>
+      {% for p in paginas if p.grupo == 'empresa' %}
+        <a href="/tela/{{ p.id }}" class="{{ 'ativa' if p.id == pagina.id }}"><span>{{ p.id|upper }}</span>{{ p.titulo }}</a>
+      {% endfor %}
+      <h4>Visão hierarquia</h4>
+      {% for p in paginas if p.grupo == 'hierarquia' %}
+        <a href="/tela/{{ p.id }}" class="{{ 'ativa' if p.id == pagina.id }}"><span>{{ p.id|upper }}</span>{{ p.titulo }}</a>
+      {% endfor %}
+    </nav>
+    <div class="acoes-apresentacao">
+      <a class="botao" href="/apresentacao?n=0">▶ Apresentar</a>
+      <a class="botao secundario" href="/apresentacao/completa" target="_blank">Gerar PDF (todas)</a>
+      <a class="link-mini" href="/apresentacao?n=0&empresa=0">Apresentar só a hierarquia</a>
+    </div>
+  </aside>
+  <main class="area">
+    {% if d.selecionar_gerente %}
+      {% include "selecionar_gerente.html" %}
+    {% else %}
+      {% include pagina.template %}
+    {% endif %}
+  </main>
+</div>
+{% endblock %}

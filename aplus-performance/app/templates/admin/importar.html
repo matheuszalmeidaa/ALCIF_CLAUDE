@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Importar bases{% endblock %}
+{% block conteudo %}
+<main class="admin">
+  <h2>Importar bases</h2>
+  <p class="fraco">CSV (separado por ; ou ,) ou Excel. Se houver qualquer erro, nada é gravado e a base anterior continua valendo.
+    Depois de importar, confira em <a href="/admin/conferencia">Conferência</a> se os totais batem com o BI.</p>
+
+  {% if resultado %}
+    {% if resultado.ok %}
+      <div class="cartao sucesso">
+        <strong>{{ BASES[resultado.base].titulo }}: {{ resultado.linhas|inteiro }} linhas gravadas</strong>
+        ({{ MODOS[resultado.modo] }}{% if resultado.meses %}; meses {{ resultado.meses|join(', ') }}{% endif %}; {{ resultado.removidas|inteiro }} linhas antigas substituídas).
+        {% if resultado.avisos %}<ul class="avisos">{% for a in resultado.avisos %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    {% else %}
+      <div class="cartao falha">
+        <strong>{{ BASES[resultado.base].titulo }}: nada foi gravado.</strong>
+        <ul>{% for e in resultado.erros %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <div class="grade-bases">
+  {% for nome, b in BASES.items() %}
+    <div class="cartao base">
+      <h3>{{ b.titulo }} <small>{{ b.frequencia }}</small></h3>
+      <p>{{ b.descricao }}</p>
+      <p class="fraco">Hoje: <b>{{ contagens[nome].n|inteiro }}</b> linhas{% if contagens[nome].ini %} · {{ contagens[nome].ini }} a {{ contagens[nome].fim }}{% endif %}</p>
+      <details><summary>Colunas</summary>
+        <table class="tab compacta"><tbody>
+          {% for c in b.colunas %}<tr><td><code>{{ c.nome }}</code>{% if c.obrigatoria %} <b>*</b>{% endif %}</td><td>{{ c.descricao }}</td></tr>{% endfor %}
+        </tbody></table>
+      </details>
+      <form method="post" action="/admin/importar" enctype="multipart/form-data" class="form-import">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="base" value="{{ nome }}">
+        <input type="file" name="arquivo" accept=".csv,.txt,.xlsx,.xlsm,.json" required>
+        <select name="modo">{% for m in b.modos %}<option value="{{ m }}">{{ MODOS[m] }}</option>{% endfor %}</select>
+        <button class="botao mini" type="submit">Importar</button>
+        <a class="link-mini" href="/admin/modelo/{{ nome }}.csv">baixar modelo</a>
+      </form>
+    </div>
+  {% endfor %}
+  </div>
+
+  <h3>Envio automático (rotina Python / n8n)</h3>
+  {% if api_ligada %}
+    <p>API ligada. Exemplo: <code>POST /api/importar/producao?modo=substituir_meses</code> com header <code>Authorization: Bearer &lt;token&gt;</code> e o arquivo no campo <code>arquivo</code> (ou JSON com a lista de registros). Ver <code>scripts/enviar_base.py</code>.</p>
+  {% else %}
+    <p class="fraco">API desligada. Defina a variável <code>APLUS_API_TOKEN</code> no servidor para ligar.</p>
+  {% endif %}
+
+  <h3>Histórico</h3>
+  <table class="tab compacta">
+    <thead><tr><th>Quando</th><th>Base</th><th>Arquivo</th><th>Modo</th><th class="num">Linhas</th><th>Meses</th><th>Quem</th><th>Status</th><th>Mensagens</th></tr></thead>
+    <tbody>{% for h in historico %}
+      <tr><td>{{ h.criado_em }}</td><td>{{ h.base }}</td><td>{{ h.arquivo }}</td><td>{{ h.modo }}</td><td class="num">{{ h.linhas|inteiro }}</td>
+        <td>{{ h.meses }}</td><td>{{ h.usuario }} ({{ h.origem }})</td><td class="{{ 'verde' if h.status == 'ok' else 'vermelho' }}">{{ h.status }}</td>
+        <td class="msg">{{ h.mensagens or '' }}</td></tr>
+    {% else %}<tr><td colspan="9" class="vazio">Nenhuma importação ainda.</td></tr>{% endfor %}</tbody>
+  </table>
+</main>
+{% endblock %}

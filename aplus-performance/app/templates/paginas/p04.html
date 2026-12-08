@@ -1,0 +1,28 @@
+{% from "_macros.html" import cabecalho, pilula %}
+<section class="slide">
+  {{ cabecalho("Resultados do mês", mes_texto) }}
+  <div class="slide-corpo duas-col largura-60-40">
+    <div class="pilha-cartoes">
+      {% for c in d.cartoes %}
+        <div class="cartao-resultado">
+          <div class="cr-titulo">{{ c.titulo }}</div>
+          <div class="cr-atual">{{ c.atual|brl_curto if c.fmt == 'brl' else c.atual|inteiro }}</div>
+          <div class="cr-hist">
+            <span><small>{{ c.rotulos[1] }}</small>{{ c.m1|brl_curto if c.fmt == 'brl' else c.m1|inteiro }} {{ pilula(c.var_m1) }}</span>
+            <span><small>{{ c.rotulos[0] }}</small>{{ c.m2|brl_curto if c.fmt == 'brl' else c.m2|inteiro }} {{ pilula(c.var_m2) }}</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+    <div>
+      <h3>Parceiros ativos por UF</h3>
+      <div class="mapa-uf">
+        {% for t in d.mapa %}
+          <div class="tile {{ 'sem' if not t.valor }}" style="grid-row: {{ t.linha }}; grid-column: {{ t.coluna }}; --nivel: {{ '%.2f'|format(0.15 + 0.85 * t.nivel) }}">
+            <b>{{ t.uf }}</b><span>{{ t.valor|inteiro if t.valor else '' }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>

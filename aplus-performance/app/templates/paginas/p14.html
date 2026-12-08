@@ -1,0 +1,33 @@
+{% from "_macros.html" import cabecalho, comparativo, tabela_bancos, tabela_convenios, grafico, spread_parceiros %}
+<section class="slide slide-denso">
+  {{ cabecalho(d.lider.nome, mes_texto, lider=d.lider, sub="Desempenho do gerente" ~ (" · " ~ d.lider.uf if d.lider.uf else "")) }}
+  <div class="slide-corpo grade-3">
+    <div>
+      <h3 class="primeiro">Indicadores</h3>
+      {{ comparativo([("Média " ~ nome_empresa, d.alcif), ("Média superint.", d.media_lider), ("Desempenho", d.desempenho)]) }}
+      <h3>Mix de produção</h3>
+      <table class="tab compacta"><tbody>{% for m in d.mix %}<tr><td>{{ m.mix }}</td><td class="num">{{ m.producao|brl_curto }}</td><td class="num">{{ m.pct|pct }}</td></tr>{% endfor %}</tbody></table>
+    </div>
+    <div>
+      <h3 class="primeiro">Principais bancos</h3>{{ tabela_bancos(d.bancos, com_mercado=false) }}
+      <h3>Principais convênios</h3>{{ tabela_convenios(d.convenios) }}
+      <h3>Principais parceiros</h3>
+      <table class="tab compacta"><tbody>{% for p in d.parceiros %}<tr><td>{{ p.nome }}</td><td class="num">{{ p.producao|brl_curto }}</td><td class="num">{{ p.pct_total|pct }}</td></tr>
+        {% else %}<tr><td class="vazio">Sem produção.</td></tr>{% endfor %}</tbody></table>
+      <h3>{{ d.queda.qtd }} parceiros em queda</h3>
+      <table class="tab compacta">
+        <thead><tr><th>Parceiro</th><th class="num">M-1</th><th class="num">Mês</th><th class="num">Var.</th><th class="num">Queda</th></tr></thead>
+        <tbody>{% for p in d.queda.top %}<tr><td>{{ p.nome }}</td><td class="num">{{ p.anterior|brl_curto }}</td><td class="num">{{ p.atual|brl_curto }}</td><td class="num vermelho">{{ p.queda_pct|pct(0) }}</td><td class="num vermelho">{{ p.queda_valor|brl_curto }}</td></tr>
+        {% else %}<tr><td colspan="5" class="vazio">Nenhum parceiro em queda.</td></tr>{% endfor %}
+        {% if d.queda.qtd %}<tr class="total"><td>Total ({{ d.queda.qtd }})</td><td class="num">{{ d.queda.total_anterior|brl_curto }}</td><td class="num">{{ d.queda.total_atual|brl_curto }}</td><td></td><td class="num vermelho">{{ d.queda.total_queda|brl_curto }}</td></tr>{% endif %}
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3 class="primeiro">Evolução 3 meses</h3>{{ grafico(d.g_evolucao, 200) }}
+      <h3>Comparativo spread</h3>{{ grafico(d.g_spread, 150) }}
+      <h3>Spread de parceiros</h3>
+      {{ spread_parceiros(d.spread_parc) }}
+    </div>
+  </div>
+</section>
