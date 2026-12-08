@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Metas{% endblock %}
+{% block conteudo %}
+<main class="admin">
+  <h2>Metas e expectativa</h2>
+  <p class="fraco">Digitadas aqui, sem precisar de base. A Expectativa aparece na P10 e a meta de share na P13.
+    Campo em branco apaga o valor do mês.</p>
+
+  <form method="get" action="/admin/metas" class="form-param">
+    <label>Mês
+      <select name="mes">{% for m in meses %}<option value="{{ m }}" {{ 'selected' if m == mes }}>{{ m|mes_nome }} {{ m[:4] }}</option>{% endfor %}</select>
+    </label>
+    <button class="botao" type="submit">Abrir mês</button>
+  </form>
+
+  {% if origem %}<p class="nota">{{ mes|mes_nome }} ainda não tem metas: os campos vieram de {{ origem|mes_nome }} {{ origem[:4] }}.
+    Confira e salve para valerem neste mês.</p>{% endif %}
+
+  <form method="post" action="/admin/metas" class="form-param">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <h3>Expectativa · P10 ({{ mes|mes_nome }} {{ mes[:4] }})</h3>
+    {% for codigo, rotulo in campos %}
+      <label>{{ rotulo }}<input name="{{ codigo }}" value="{{ valores.get(codigo, '') }}" inputmode="decimal"></label>
+    {% endfor %}
+
+    <h3>Meta de share INSS · P13 (em %)</h3>
+    <label>Geral da empresa<input name="META_SHARE:ALCIF" value="{{ valores.get('META_SHARE:ALCIF', '') }}" inputmode="decimal"
+      placeholder="{{ meta_padrao }}"><small>Em branco usa o parâmetro meta_share_padrao ({{ meta_padrao }}%).</small></label>
+    {% for uf in ufs %}
+      <label>{{ uf }}<input name="META_SHARE:{{ uf }}" value="{{ valores.get('META_SHARE:' ~ uf, '') }}" inputmode="decimal"
+        placeholder="geral"></label>
+    {% else %}
+      <p class="fraco">Importe a hierarquia para definir meta por UF.</p>
+    {% endfor %}
+    <button class="botao" type="submit">Salvar metas</button>
+  </form>
+</main>
+{% endblock %}

@@ -290,6 +290,93 @@ def apresentacao_completa(request: Request, mes: str | None = None, escopo: str 
     return templates.TemplateResponse(request, "apresentacao_completa.html", ctx)
 
 
+# ------------------------------------------------------------------ admin: metas digitadas
+CAMPOS_EXPECTATIVA = [
+    ("EXP_PRODUCAO_GERENTES", "Produção total dos gerentes (R$)"),
+    ("EXP_PRODUCAO_POR_GERENTE", "Produção por gerente (R$)"),
+    ("EXP_GERENTES_ACIMA_CORTE", "Gerentes acima do corte (em branco = \"Todos\")"),
+    ("EXP_CADASTROS_POR_GERENTE", "Cadastros por gerente"),
+    ("EXP_ATIVOS_POR_GERENTE", "Ativos por gerente"),
+    ("EXP_PRODUZINDO_POR_GERENTE", "Produzindo por gerente"),
+]
+CODIGOS_EXPECTATIVA = {c for c, _ in CAMPOS_EXPECTATIVA}
+
+
+def _texto_numero(valor: float | None) -> str:
+    """Número no formato BR para o campo do formulário (120.000.000 / 12,5)."""
+    if valor is None:
+        return ""
+    s = f"{valor:,.4f}".rstrip("0").rstrip(".")
+    return s.replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def _metas_do_mes(conn: sqlite3.Connection, mes: str) -> dict[str, str]:
+    """Valores do mês já como texto do formulário. Share fica em % (0,05 → 5)."""
+    saida = {}
+    for r in conn.execute("SELECT indicador, chave, valor FROM metas WHERE mes = ?", (mes,)):
+        if r["indicador"] == "META_SHARE":
+            saida[f"META_SHARE:{r['chave']}"] = _texto_numero(r["valor"] * 100)
+        elif r["indicador"] in CODIGOS_EXPECTATIVA and r["chave"] == "ALCIF":
+            saida[r["indicador"]] = _texto_numero(r["valor"])
+    return saida
+
+
+@app.get("/admin/metas", response_class=HTMLResponse)
+def admin_metas(request: Request, mes: str | None = None, usuario: auth.Usuario = Depends(somente_admin),
+                conn: sqlite3.Connection = Depends(db.get_db)):
+    meses = ind.meses_disponiveis(conn)
+    mes = importador.parse_mes(mes) if mes else None
+    mes = mes or ind.mes_padrao(conn)
+    valores, origem = _metas_do_mes(conn, mes), None
+    if not valores:
+        anterior = conn.execute("SELECT MAX(mes) FROM metas WHERE mes < ?", (mes,)).fetchone()[0]
+        if anterior:
+            valores, origem = _metas_do_mes(conn, anterior), anterior
+    ctx = contexto_base(request, conn, usuario, mes=mes, meses=sorted(set(meses) | {mes}, reverse=True),
+                        campos=CAMPOS_EXPECTATIVA, valores=valores, origem=origem,
+                        ufs=esc_mod.ufs(conn, esc_mod.Escopo()),
+                        meta_padrao=_texto_numero(db.parametro_float(conn, "meta_share_padrao", 0.05) * 100))
+    return templates.TemplateResponse(request, "admin/metas.html", ctx)
+
+
+@app.post("/admin/metas")
+async def salvar_metas(request: Request, usuario: auth.Usuario = Depends(somente_admin)):
+    form = await request.form()
+    auth.conferir_csrf(request, form.get("csrf"))
+    mes = importador.parse_mes(form.get("mes"))
+    if not mes:
+        raise HTTPException(400, "Mês inválido.")
+    linhas, erros = [], []
+    for campo, texto in form.items():
+        if campo in CODIGOS_EXPECTATIVA:
+            indicador, chave, escala = campo, "ALCIF", 1.0
+        elif campo.startswith("META_SHARE:"):
+            chave = campo.split(":", 1)[1]
+            if chave != "ALCIF" and importador.parse_uf(chave) != chave:
+                continue
+            indicador, escala = "META_SHARE", 0.01
+        else:
+            continue
+        try:
+            valor = importador.parse_numero(texto)
+        except ValueError:
+            erros.append(f"{campo}: \"{texto}\"")
+            continue
+        linhas.append((indicador, chave, None if valor is None else valor * escala))
+    if erros:
+        flash(request, "Nada foi salvo. Número inválido em " + ", ".join(erros) + ".", "erro")
+        return RedirectResponse(f"/admin/metas?mes={mes}", status_code=303)
+    with db.conexao() as conn:
+        for indicador, chave, valor in linhas:
+            if valor is None:
+                conn.execute("DELETE FROM metas WHERE mes = ? AND indicador = ? AND chave = ?", (mes, indicador, chave))
+            else:
+                conn.execute("INSERT OR REPLACE INTO metas (mes, indicador, chave, valor) VALUES (?, ?, ?, ?)",
+                             (mes, indicador, chave, valor))
+    flash(request, f"Metas de {ind.mes_texto(mes)} salvas.")
+    return RedirectResponse(f"/admin/metas?mes={mes}", status_code=303)
+
+
 # ------------------------------------------------------------------ admin: mapa de telas
 @app.get("/admin/telas", response_class=HTMLResponse)
 def admin_telas(request: Request, usuario: auth.Usuario = Depends(somente_admin),

@@ -106,3 +106,28 @@ def test_mapa_de_telas_so_admin(cliente):
     assert cliente("visualizador").get("/admin/telas").status_code == 403
     r = cliente("admin", "Admin@1234").get("/admin/telas")
     assert r.status_code == 200 and "18, 20, 22" in r.text
+
+
+def test_metas_digitadas_no_admin(cliente, conn):
+    import re as _re
+    c = cliente("admin", "Admin@1234")
+    mes = conn.execute("SELECT MAX(mes) FROM producao").fetchone()[0]
+    pagina = c.get(f"/admin/metas?mes={mes}")
+    assert pagina.status_code == 200
+    token = _re.search(r'name="csrf" value="([^"]+)"', pagina.text)[1]
+    r = c.post("/admin/metas", data={"csrf": token, "mes": mes, "EXP_PRODUCAO_POR_GERENTE": "4.321.000",
+                                     "META_SHARE:ALCIF": "6,5", "META_SHARE:BA": "12"}, follow_redirects=False)
+    assert r.status_code == 303
+    valores = {(i, ch): v for i, ch, v in conn.execute(
+        "SELECT indicador, chave, valor FROM metas WHERE mes = ?", (mes,))}
+    assert valores[("EXP_PRODUCAO_POR_GERENTE", "ALCIF")] == 4321000
+    assert abs(valores[("META_SHARE", "ALCIF")] - 0.065) < 1e-9
+    assert abs(valores[("META_SHARE", "BA")] - 0.12) < 1e-9
+    assert "4.321.000" in c.get(f"/tela/p10?mes={mes}").text
+
+    # número inválido: nada é salvo
+    c.post("/admin/metas", data={"csrf": token, "mes": mes, "EXP_PRODUCAO_POR_GERENTE": "abc",
+                                 "META_SHARE:BA": "20"})
+    assert abs(conn.execute("SELECT valor FROM metas WHERE mes = ? AND indicador = 'META_SHARE' AND chave = 'BA'",
+                            (mes,)).fetchone()[0] - 0.12) < 1e-9
+    assert cliente("visualizador").get("/admin/metas").status_code == 403
