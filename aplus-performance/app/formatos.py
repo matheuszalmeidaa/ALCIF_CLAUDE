@@ -1,12 +1,15 @@
-"""Formatação no padrão brasileiro (filtros do Jinja) e montagem dos gráficos (Chart.js)."""
+"""Formatação no padrão brasileiro (filtros do Jinja) e utilitários visuais das telas."""
 from __future__ import annotations
 
-CORES = {
-    "marinho": "#0E1B5C", "petroleo": "#2E8DB5", "claro": "#7FC4D6", "azul_escuro": "#1B4F72",
-    "azul_medio": "#5B8DB8", "cinza_azul": "#A9C6D3", "ouro": "#E0A63A", "vermelho": "#C8553D",
-    "verde": "#2E9E6A",
-}
-PALETA = [CORES[c] for c in ("marinho", "petroleo", "claro", "azul_escuro", "azul_medio", "cinza_azul", "ouro")]
+import re
+import unicodedata
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent / "static"
+
+NOMES_MES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto",
+             "Setembro", "Outubro", "Novembro", "Dezembro"]
+ABREV_MES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"]
 
 
 def _num(valor: float, casas: int) -> str:
@@ -17,7 +20,8 @@ def _num(valor: float, casas: int) -> str:
 def brl(valor, casas: int = 0) -> str:
     if valor is None:
         return "—"
-    return f"R$ {_num(valor, casas)}"
+    sinal = "-" if valor < 0 else ""
+    return f"{sinal}R$ {_num(abs(valor), casas)}"
 
 
 def brl_curto(valor) -> str:
@@ -32,6 +36,47 @@ def brl_curto(valor) -> str:
     if v >= 1e3:
         return f"{sinal}R$ {_num(v / 1e3, 0)} mil"
     return f"{sinal}R$ {_num(v, 0)}"
+
+
+def mm(valor, casas: int | None = None) -> str:
+    """Milhões no estilo da apresentação: 296MM, 2,6MM (uma casa abaixo de 10 milhões)."""
+    if valor is None:
+        return "—"
+    v = valor / 1e6
+    if casas is None:
+        casas = 0 if abs(v) >= 10 or v == 0 else 1
+    return f"{_num(v, casas)}MM"
+
+
+def milhoes(valor) -> str:
+    """'204 Milhões' (linhas de comparação da P04)."""
+    if valor is None:
+        return "—"
+    v = valor / 1e6
+    return f"{_num(v, 0 if abs(v) >= 10 else 1)} Milhões"
+
+
+def compacto(valor) -> str:
+    """1,3MM / 15K / 850 (cartão de mix de produção)."""
+    if valor is None:
+        return "—"
+    v = abs(valor)
+    sinal = "-" if valor < 0 else ""
+    if v >= 1e6:
+        return f"{sinal}{_num(v / 1e6, 1)}MM"
+    if v >= 1e3:
+        return f"{sinal}{_num(v / 1e3, 0)}K"
+    return f"{sinal}{_num(v, 0)}"
+
+
+def mil_aprox(valor) -> str:
+    """'2,5 mil' (arredonda para baixo de meio em meio milhar) para textos como 'mais de 2,5 mil parceiros'."""
+    if not valor:
+        return "0"
+    if valor < 1000:
+        return _num(valor, 0)
+    v = int(valor / 500) * 500 / 1000
+    return f"{_num(v, 0 if v == int(v) else 1)} mil"
 
 
 def inteiro(valor) -> str:
@@ -65,58 +110,85 @@ def iniciais(nome) -> str:
     return (partes[0][0] + (partes[-1][0] if len(partes) > 1 else "")).upper()
 
 
-FILTROS = {"brl": brl, "brl_curto": brl_curto, "inteiro": inteiro, "decimal": decimal, "pct": pct,
-           "pct_sinal": pct_sinal, "iniciais": iniciais}
+def primeiro_nome(nome) -> str:
+    return str(nome or "").split(" ")[0]
 
 
-# ---------------------------------------------------------------- gráficos
-def barras(rotulos, valores, fmt="brl", cor=None, linha=None, horizontal=False, sub_rotulos=None) -> dict:
-    """Colunas simples. linha = {'valor': x, 'rotulo': '...'} desenha a linha constante (painel Analytics)."""
-    return {
-        "type": "bar",
-        "data": {"labels": rotulos,
-                 "datasets": [{"data": valores, "backgroundColor": cor or CORES["petroleo"], "borderRadius": 4,
-                               "maxBarThickness": 56}]},
-        "options": {"indexAxis": "y" if horizontal else "x", "plugins": {"legend": {"display": False}}},
-        "aplus": {"fmt": fmt, "rotulos": True, "linha": linha, "sub_rotulos": sub_rotulos},
-    }
+def resto_nome(nome) -> str:
+    partes = str(nome or "").split(" ", 1)
+    return partes[1] if len(partes) > 1 else ""
 
 
-def empilhado(rotulos, series: list[dict], fmt="brl", totais=None) -> dict:
-    return {
-        "type": "bar",
-        "data": {"labels": rotulos,
-                 "datasets": [{"label": s["rotulo"], "data": s["valores"], "backgroundColor": PALETA[i % len(PALETA)],
-                               "pct": s.get("pct")} for i, s in enumerate(series)]},
-        "options": {"scales": {"x": {"stacked": True}, "y": {"stacked": True}},
-                    "plugins": {"legend": {"position": "bottom"}}},
-        "aplus": {"fmt": fmt, "rotulos_pct": True, "totais": totais},
-    }
+def mes_nome(mes) -> str:
+    """'2026-08' -> 'Agosto'."""
+    if not mes:
+        return ""
+    return NOMES_MES[int(str(mes)[5:7]) - 1]
 
 
-def agrupado_com_linha(rotulos, series: list[dict], linha: dict) -> dict:
-    """Colunas agrupadas de contagem + Produção como linha no eixo da direita
-    (empilhar R$ com contagem distorce a altura, por isso fica separado)."""
-    datasets = [{"type": "bar", "label": s["rotulo"], "data": s["valores"], "backgroundColor": PALETA[i + 1],
-                 "yAxisID": "y", "borderRadius": 3, "order": 2} for i, s in enumerate(series)]
-    datasets.append({"type": "line", "label": linha["rotulo"], "data": linha["valores"], "yAxisID": "y2",
-                     "borderColor": CORES["ouro"], "backgroundColor": CORES["ouro"], "tension": 0.3, "order": 1,
-                     "pointRadius": 4})
-    return {
-        "type": "bar",
-        "data": {"labels": rotulos, "datasets": datasets},
-        "options": {"plugins": {"legend": {"position": "bottom"}},
-                    "scales": {"y": {"beginAtZero": True},
-                               "y2": {"position": "right", "beginAtZero": True, "grid": {"drawOnChartArea": False}}}},
-        "aplus": {"fmt": "int", "fmt_y2": "brl_curto", "rotulos": True},
-    }
+def mes_sigla(mes) -> str:
+    """'2026-08' -> 'AGO'."""
+    if not mes:
+        return ""
+    return ABREV_MES[int(str(mes)[5:7]) - 1]
 
 
-def rosca(rotulos, valores, cores=None) -> dict:
-    return {
-        "type": "doughnut",
-        "data": {"labels": rotulos,
-                 "datasets": [{"data": valores, "backgroundColor": cores or [CORES["petroleo"], CORES["cinza_azul"]]}]},
-        "options": {"cutout": "60%", "plugins": {"legend": {"position": "bottom"}}},
-        "aplus": {"fmt": "int"},
-    }
+def barra_ufs(texto) -> str:
+    """'MA,PI,CE' -> 'MA/PI/CE'."""
+    return "/".join(u.strip() for u in str(texto or "").split(",") if u.strip())
+
+
+def slug(texto) -> str:
+    t = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
+_LOGOS: dict[str, str | None] = {}
+
+
+def logo(nome, url=None) -> str | None:
+    """URL do logo: a da base (logo_url) ou, se vazia, um logo embutido em static/img/logos com o mesmo nome
+    (tenta o nome inteiro, a primeira e a última palavra: 'C6 BANK' -> c6.png, 'BANCO INDUSTRIAL' -> industrial.png)."""
+    if url:
+        return url
+    chave = slug(nome)
+    if chave not in _LOGOS:
+        partes = chave.split("-")
+        achado = None
+        for c in dict.fromkeys([chave, partes[0], partes[-1]]):
+            if c and (STATIC / "img" / "logos" / f"{c}.png").exists():
+                achado = f"/static/img/logos/{c}.png"
+                break
+        _LOGOS[chave] = achado
+    return _LOGOS[chave]
+
+
+def bandeira(uf, url=None) -> str | None:
+    if url:
+        return url
+    uf = str(uf or "").lower()
+    if uf and (STATIC / "img" / "bandeiras" / f"{uf}.png").exists():
+        return f"/static/img/bandeiras/{uf}.png"
+    return None
+
+
+def encaixe(texto, caberia: int) -> str:
+    """Fator de escala da fonte para um título caber numa linha (1 = tamanho normal)."""
+    n = len(str(texto or ""))
+    return "1" if n <= caberia else f"{max(caberia / n, 0.55):.3f}"
+
+
+FILTROS = {"encaixe": encaixe, "brl": brl, "brl_curto": brl_curto, "mm": mm, "milhoes": milhoes, "compacto": compacto,
+           "mil_aprox": mil_aprox, "inteiro": inteiro, "decimal": decimal, "pct": pct, "pct_sinal": pct_sinal,
+           "iniciais": iniciais, "primeiro_nome": primeiro_nome, "resto_nome": resto_nome, "mes_nome": mes_nome,
+           "mes_sigla": mes_sigla, "barra_ufs": barra_ufs}
+GLOBAIS = {"logo": logo, "bandeira": bandeira}
+
+
+# ---------------------------------------------------------------- gráficos em HTML/CSS
+def escala(valores, altura_max: float, minimo: float = 0.0) -> list[float]:
+    """Altura (em em) de cada barra, proporcional ao maior valor."""
+    maior = max([v for v in valores if v] or [0])
+    if not maior:
+        return [minimo for _ in valores]
+    return [max(minimo, (v or 0) / maior * altura_max) for v in valores]

@@ -1,10 +1,17 @@
-{% from "_macros.html" import cabecalho, tabela_bancos, tabela_convenios %}
-<section class="slide">
-  {{ cabecalho("Principais bancos e convênios", mes_texto) }}
-  <div class="slide-corpo">
-    <h3>Principais bancos</h3>
-    {{ tabela_bancos(d.bancos) }}
-    <h3>Principais convênios</h3>
-    {{ tabela_convenios(d.convenios) }}
+{% from "_macros.html" import marca, item_logo %}
+<section class="slide s-tops">
+  {{ marca() }}
+  <i class="blob blob-dir"></i><i class="blob blob-esq"></i>
+  <div class="tops-col">
+    <header><h1 class="titulo-navy">PRINCIPAIS BANCOS</h1><h2 class="sub-cond teal">PRODUÇÃO EM {{ mes[:4] }} ({{ mes|mes_sigla }})</h2></header>
+    {% for b in d.bancos %}
+      {{ item_logo(b.nome, b.logo, [("Produção", "R$ " ~ (b.producao|mm) ~ " (" ~ (b.pct_total|pct(0)) ~ ")"), ("Resultado", b.resultado|brl), ("Spread", b.spread|pct(2)), ("Marketshare", b.ms_inss|pct(2) if b.ms_inss is not none else "-"), ("Colocação", ((b.colocacao|string).rstrip("º°") ~ "º") if b.colocacao else "-")], "grande") }}
+    {% else %}<p class="vazio">Sem produção no mês.</p>{% endfor %}
+  </div>
+  <div class="tops-col">
+    <header><h1 class="titulo-navy">PRINCIPAIS CONVÊNIOS</h1><h2 class="sub-cond teal">PRODUÇÃO EM {{ mes[:4] }} ({{ mes|mes_sigla }})</h2></header>
+    {% for c in d.convenios %}
+      {{ item_logo(c.convenio, c.logo, [("Produção", "R$ " ~ (c.producao|mm) ~ " (" ~ (c.pct_total|pct(0)) ~ ")"), ("Resultado", c.resultado|brl), ("Spread", c.spread|pct(2))], "grande") }}
+    {% else %}<p class="vazio">Sem produção no mês.</p>{% endfor %}
   </div>
 </section>

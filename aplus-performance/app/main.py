@@ -15,7 +15,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import auth, config, db, importador
 from . import escopo as esc_mod
 from . import indicadores as ind
-from .formatos import FILTROS
+from .formatos import FILTROS, GLOBAIS
 from .paginas import PAGINAS, POR_ID, roteiro
 
 APP_DIR = Path(__file__).resolve().parent
@@ -41,10 +41,25 @@ def garantir_admin() -> None:
             print("=" * 64, flush=True)
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
+_preparado = False
+
+
+def preparar() -> None:
+    """Cria as tabelas e o admin (e os dados fictícios no modo demonstração). Roda uma vez por processo."""
+    global _preparado
+    if _preparado:
+        return
     db.inicializar()
     garantir_admin()
+    if config.DEMO:
+        from .demo import carregar_se_vazio
+        carregar_se_vazio()
+    _preparado = True
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    preparar()
     yield
 
 
@@ -56,7 +71,8 @@ app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 templates.env.filters.update(FILTROS)
 templates.env.globals.update(nome_empresa=config.NOME_EMPRESA, PERFIS=auth.PERFIS, MODOS=importador.MODOS,
-                             BASES=importador.BASES)
+                             BASES=importador.BASES, PARAMETROS_TEXTO=db.PARAMETROS_TEXTO,
+                             empresa_curta=config.NOME_EMPRESA.split()[0].title(), **GLOBAIS)
 
 
 class Redirecionar(Exception):
@@ -426,8 +442,9 @@ async def salvar_parametros(request: Request, usuario: auth.Usuario = Depends(so
     with db.conexao() as conn:
         for chave in [r["chave"] for r in conn.execute("SELECT chave FROM parametros")]:
             if chave in form:
-                valor = str(form[chave]).strip().replace(",", ".") if chave not in (
-                    "meta_share_regra", "presenca_criterio", "variacao_base") else str(form[chave]).strip()
+                valor = str(form[chave]).strip()
+                if chave not in db.PARAMETROS_TEXTO and chave not in db.PARAMETROS_LISTA:
+                    valor = valor.replace(",", ".")
                 conn.execute("UPDATE parametros SET valor = ? WHERE chave = ?", (valor, chave))
     flash(request, "Parâmetros salvos.")
     return RedirectResponse("/admin/parametros", status_code=303)
@@ -485,3 +502,8 @@ async def api_importar(request: Request, base: str, modo: str | None = None, arq
 @app.get("/robots.txt", response_class=PlainTextResponse)
 def robots():
     return "User-agent: *\nDisallow: /\n"
+
+
+if config.NA_VERCEL:
+    # O Vercel nem sempre dispara o lifespan do ASGI: prepara o banco já na importação da função.
+    preparar()

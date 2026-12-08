@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{% block titulo %}A+ Performance{% endblock %} · {{ nome_empresa }}</title>
+  <link rel="preload" href="/static/fonts/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body class="{% block body_class %}{% endblock %}">
 {% block topo %}
 <header class="topo">
-  <a class="marca" href="/"><span class="marca-a">A+</span> Performance</a>
+  <a class="marca" href="/"><img src="/static/img/alcif-branco.png" alt="{{ nome_empresa }}"><span>A+ PERFORMANCE</span></a>
   {% if usuario %}
   <nav class="menu-admin">
     {% if usuario.is_admin %}
@@ -30,8 +31,6 @@
 {% endblock %}
 {% for f in flashes or [] %}<div class="flash flash-{{ f.tipo }}">{{ f.texto }}</div>{% endfor %}
 {% block conteudo %}{% endblock %}
-<script src="/static/vendor/chart.umd.min.js"></script>
-<script src="/static/js/app.js"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

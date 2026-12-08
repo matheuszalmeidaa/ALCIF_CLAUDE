@@ -1,26 +1,27 @@
-{% from "_macros.html" import cabecalho, comparativo, tabela_bancos, tabela_convenios, grafico, spread_parceiros %}
-<section class="slide slide-denso">
-  {{ cabecalho(d.lider.titulo or "ALCIF MAIS", mes_texto, lider=d.lider, sub="Evolução de indicadores") }}
-  <div class="slide-corpo grade-3">
-    <div>
-      <h3 class="primeiro">Indicadores</h3>
-      {{ comparativo([("Média " ~ nome_empresa, d.alcif), ("Desempenho", d.desempenho)], abaixo=d.desempenho) }}
-      <h3>UFs</h3>
-      <table class="tab compacta">
-        <thead><tr><th>UF</th><th class="num">Share INSS</th><th class="num">Municípios</th><th class="num">No corte</th><th class="num">Presentes</th></tr></thead>
-        <tbody>{% for u in d.ufs %}<tr><td>{{ u.uf }}</td><td class="num">{{ u.ms_inss|pct(2) }}</td><td class="num">{{ u.municipios }}</td><td class="num">{{ u.acima }}</td><td class="num">{{ u.presentes }}</td></tr>
-        {% else %}<tr><td colspan="5" class="vazio">Sem UFs na hierarquia.</td></tr>{% endfor %}</tbody>
-      </table>
-    </div>
-    <div>
-      <h3 class="primeiro">Principais bancos</h3>{{ tabela_bancos(d.bancos, com_mercado=false) }}
-      <h3>Principais convênios</h3>{{ tabela_convenios(d.convenios) }}
-      <h3>Spread de parceiros</h3>
-      {{ spread_parceiros(d.spread_parc) }}
-    </div>
-    <div>
-      <h3 class="primeiro">Evolução 3 meses</h3>{{ grafico(d.g_evolucao, 230) }}
-      <h3>Comparativo spread</h3>{{ grafico(d.g_spread, 190) }}
-    </div>
+{% from "_macros.html" import marca, cartao_media, faixa_tops, evolucao, faixa_spread, bandeira_uf %}
+<section class="slide s-desempenho">
+  {{ marca() }}
+  <header class="titulo-dir">{% set t = d.lider.titulo or ('VISÃO ' ~ nome_empresa) %}<h1 style="--k:{{ t|encaixe(26) }}">{{ t }}</h1><h2>DESEMPENHO E EXPANSÃO REGIONAL</h2></header>
+  <div class="dsp-cartoes">
+    {{ cartao_media('MÉDIA ' ~ empresa_curta|upper, d.alcif, classe='c1') }}
+    {{ cartao_media('DESEMPENHO', d.desempenho, abaixo=d.desempenho, classe='c1 recortado') }}
   </div>
+  <div class="dsp-tops">
+    {{ faixa_tops('PRINCIPAIS BANCOS', mes, d.bancos, 'nome') }}
+    {{ faixa_tops('PRINCIPAIS CONVÊNIOS', mes, d.convenios, 'convenio') }}
+  </div>
+  {{ evolucao(d.ev, 'dsp-ev') }}
+  <div class="dsp-ufs" style="--n: {{ [d.ufs|length, 1]|max }}">
+    {% if d.ufs %}
+    <table class="tab-ufs">
+      <thead><tr><th></th>{% for u in d.ufs %}<th><em>{{ u.uf }}</em>{{ bandeira_uf(u.uf, u.bandeira) }}<span class="chip">{{ u.presenca|pct(1) }}</span></th>{% endfor %}</tr></thead>
+      <tbody>
+        <tr><th>QNT DE MUNICÍPIOS</th>{% for u in d.ufs %}<td>{{ u.municipios|inteiro }}</td>{% endfor %}</tr>
+        <tr><th>COM MAIS DE {{ d.pop_min|mil_aprox|upper }} HABITANTES</th>{% for u in d.ufs %}<td>{{ u.acima|inteiro }}</td>{% endfor %}</tr>
+        <tr><th>PRESENTE</th>{% for u in d.ufs %}<td>{{ u.presentes|inteiro }}</td>{% endfor %}</tr>
+      </tbody>
+    </table>
+    {% else %}<p class="vazio">Sem UFs nessa visão.</p>{% endif %}
+  </div>
+  {{ faixa_spread(d.ev, d.sp) }}
 </section>

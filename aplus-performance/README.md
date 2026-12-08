@@ -111,6 +111,17 @@ No n8n é um nó HTTP Request com o mesmo header e o arquivo no campo `arquivo`.
 - **Gerar PDF (todas)**: todos os slides numa página só; `Ctrl+P` → Salvar como PDF (paisagem,
   margens nenhuma, gráficos de fundo ligados).
 
+### Visual
+
+As telas seguem o layout da apresentação do Canva: slide 16:9 que escala com a janela, fontes
+embutidas (Montserrat, Antonio, Poppins e Sacramento no lugar da letra cursiva), mapa do Brasil
+por UF, bandeiras e logos. Fotos das pessoas entram pela coluna `foto_url` da hierarquia (PNG
+recortado fica igual ao Canva); sem foto, aparecem as iniciais. Logos de banco e convênio vêm da
+coluna `logo_url`, e sem ela o sistema procura `app/static/img/logos/<nome>.png`.
+
+Textos da capa e o presidente/diretor da tela de Liderança ficam em Admin → Parâmetros
+(`capa_equipe`, `capa_local`, `presidente_nome`, `presidente_cargo`, `presidente_foto_url`).
+
 ## Parâmetros (Admin → Parâmetros)
 
 Os pontos que estavam em aberto no mapeamento viraram parâmetros, sem precisar mexer em código:
@@ -141,6 +152,25 @@ não abre visão de outro mexendo na URL).
 
 ## Publicar
 
+### Vercel (demonstração)
+
+O projeto já vem com `vercel.json` e `api/index.py`. No Vercel: **Add New → Project**, importe o
+repositório e, em **Environment Variables**, cadastre:
+
+| Variável | Valor |
+|---|---|
+| `APLUS_DEMO` | `1` (carrega os dados fictícios e os usuários de teste) |
+| `APLUS_SECRET_KEY` | um texto aleatório longo (sem ele o login cai a cada partida) |
+| `APLUS_ADMIN_PASSWORD` | a senha do `admin` |
+
+Limites do Vercel que importam aqui:
+- O disco é temporário (`/tmp`): **bases importadas e usuários criados somem** quando a função
+  reinicia, e o modo demonstração recarrega o exemplo. Para uso real no Vercel, o banco precisa ir
+  para um PostgreSQL (ex.: Neon pelo Marketplace do Vercel).
+- Upload de no máximo **4,5 MB** por envio (limite do Vercel). Base maior: divida por mês ou use outra hospedagem.
+
+### Servidor próprio
+
 - `Dockerfile` pronto (`docker build -t aplus . && docker run -p 8000:8000 -v aplus_dados:/app/data aplus`).
 - Em produção use HTTPS (atrás de nginx/Caddy/IIS) e deixe `APLUS_COOKIE_SECURE=1`.
 - Variáveis: `APLUS_DATA_DIR` (pasta do banco), `APLUS_ADMIN_PASSWORD` (senha do primeiro admin),
@@ -158,10 +188,14 @@ app/
   importador.py    layout das bases, leitura CSV/Excel, validação e gravação
   indicadores.py   todos os cálculos (equivalente às medidas DAX do mapeamento)
   paginas.py       catálogo das 16 telas e roteiro da apresentação
-  templates/       HTML (paginas/p01..p16.html = uma tela cada)
-  static/          CSS, JS dos gráficos, Chart.js embutido (funciona sem internet)
+  formatos.py      formatação BR (R$, MM, %), logos e bandeiras padrão
+  mapa_brasil.py   contorno dos estados para o mapa da P04
+  demo.py          dados fictícios de demonstração
+  templates/       HTML (paginas/p01..p16.html = uma tela cada, no padrão visual da apresentação)
+  static/          CSS (gráficos em HTML/CSS, sem JS), fontes, logos, bandeiras (funciona sem internet)
+api/index.py       entrada da função no Vercel
 scripts/
-  carregar_exemplo.py   dados fictícios para demonstração
+  carregar_exemplo.py   carrega os dados fictícios no banco local
   enviar_base.py        exemplo de envio pela API
 tests/
 ```

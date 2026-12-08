@@ -34,11 +34,9 @@
     </div>
   </aside>
   <main class="area">
-    {% if d.selecionar_gerente %}
-      {% include "selecionar_gerente.html" %}
-    {% else %}
-      {% include pagina.template %}
-    {% endif %}
+    <div class="slide-16x9 tela-slide">
+      {% if d.selecionar_gerente %}{% include "selecionar_gerente.html" %}{% else %}{% include pagina.template %}{% endif %}
+    </div>
   </main>
 </div>
 {% endblock %}

@@ -1,17 +1,17 @@
-{% from "_macros.html" import cabecalho, avatar %}
-<section class="slide">
-  {{ cabecalho(d.lider.titulo or "Equipe", mes_texto, lider=d.lider, sub="Equipe") }}
-  <div class="slide-corpo">
-    <div class="grade-equipe">
-      {% for p in d.equipe %}
-        <a class="card-pessoa" href="/tela/{{ 'p14' if p.nivel == 'gerente' else 'p11' }}?escopo={{ p.nivel }}:{{ p.codigo|urlencode }}">
-          {{ avatar(p.nome, p.foto) }}
-          <strong>{{ p.nome }}</strong>
-          <small>{{ p.cargo }}{% if p.uf %} · {{ p.uf|replace(',', ' · ') }}{% endif %}</small>
-        </a>
-      {% else %}
-        <p class="vazio">{{ 'Visão de gerente: sem equipe abaixo.' if esc_tela.nivel == 'gerente' else 'Sem equipe cadastrada na hierarquia.' }}</p>
-      {% endfor %}
-    </div>
+{% from "_macros.html" import marca, foto %}
+<section class="slide s-equipe">
+  {{ marca() }}
+  <div class="eq-faixa"></div>
+  <div class="eq-lider">{{ foto(d.lider.nome, d.lider.foto, 'foto-quadrada') }}</div>
+  <header class="titulo-centro eq-titulo">{% set t = d.lider.titulo or nome_empresa %}<h1 style="--k:{{ t|encaixe(32) }}">{{ t }}</h1><h2>EQUIPE E INDICADORES</h2></header>
+  <div class="eq-time eq-{{ d.tamanho }}">
+    {% for p in d.equipe %}
+      <a class="eq-pessoa" href="/tela/{{ 'p14' if p.nivel == 'gerente' else 'p11' }}?escopo={{ p.nivel }}:{{ p.codigo|urlencode }}">
+        {{ foto(p.nome, p.foto, 'foto-quadrada') }}
+        <div class="eq-nome"><b>{{ p.nome|primeiro_nome|upper }}</b><b>{{ p.nome|resto_nome|upper }}</b><small>{{ p.descricao|upper }}</small></div>
+      </a>
+    {% else %}
+      <p class="vazio">{{ 'Visão de gerente: sem equipe abaixo.' if esc_tela.nivel == 'gerente' else 'Sem equipe cadastrada na hierarquia.' }}</p>
+    {% endfor %}
   </div>
 </section>

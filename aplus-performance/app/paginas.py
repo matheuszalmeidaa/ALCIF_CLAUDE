@@ -1,18 +1,25 @@
-"""Catálogo de telas: os 51 slides do Canva viram 16 telas.
+"""Catálogo de telas: os 51 slides do Canva viram 16 telas, no mesmo visual da apresentação.
 
 P01–P10 e P16: visão empresa (mesmo número para todo mundo).
 P11–P15: visão hierarquia (o escopo do login decide o que aparece).
+
+Os gráficos são HTML/CSS (barras, colunas empilhadas, pizza): ficam idênticos na tela, na
+apresentação e no PDF, e não dependem de biblioteca de gráficos.
 """
 from __future__ import annotations
 
+import math
 import sqlite3
 from dataclasses import dataclass
 from typing import Callable
 
 from . import escopo as esc_mod
 from . import indicadores as ind
+from .db import parametro, parametro_float
 from .escopo import Escopo
-from .formatos import CORES, agrupado_com_linha, barras, empilhado, pct, rosca
+from .formatos import bandeira, escala, primeiro_nome
+from .mapa_brasil import UFS as MAPA_UFS
+from .mapa_brasil import VIEWBOX
 
 
 @dataclass
@@ -29,70 +36,128 @@ class Pagina:
         return f"paginas/{self.id}.html"
 
 
-# Grade do mapa do Brasil por UF (linha, coluna): dispensa TopoJSON e funciona offline.
-GRADE_UF = {
-    "RR": (0, 2), "AP": (0, 4),
-    "AM": (1, 1), "PA": (1, 3), "MA": (1, 4), "CE": (1, 5), "RN": (1, 6),
-    "AC": (2, 0), "RO": (2, 1), "MT": (2, 2), "TO": (2, 3), "PI": (2, 4), "PE": (2, 5), "PB": (2, 6),
-    "MS": (3, 2), "GO": (3, 3), "DF": (3, 4), "BA": (3, 5), "AL": (3, 6),
-    "SP": (4, 3), "MG": (4, 4), "ES": (4, 5), "SE": (4, 6),
-    "PR": (5, 3), "RJ": (5, 4),
-    "SC": (6, 3),
-    "RS": (7, 3),
-}
+# ------------------------------------------------------------------ apoio
+def _ufs_info(conn) -> dict[str, dict]:
+    return {r["uf"]: {"nome": r["nome"], "regiao": r["regiao"], "bandeira": bandeira(r["uf"], r["bandeira_url"])}
+            for r in conn.execute("SELECT uf, nome, regiao, bandeira_url FROM ufs")}
 
 
-def mapa_uf(valores: dict[str, float]) -> list[dict]:
-    maximo = max(valores.values(), default=0) or 1
-    return [{"uf": uf, "linha": l + 1, "coluna": c + 1, "valor": valores.get(uf),
-             "nivel": (valores.get(uf) or 0) / maximo} for uf, (l, c) in GRADE_UF.items()]
+def _regioes(info: dict, ufs_texto: str | None) -> str:
+    regioes: list[str] = []
+    for uf in str(ufs_texto or "").split(","):
+        r = (info.get(uf.strip()) or {}).get("regiao")
+        if r and r.upper() not in regioes:
+            regioes.append(r.upper())
+    return "/".join(regioes)
+
+
+def _barras(itens: list[dict], altura: float, media=None) -> dict:
+    """Colunas das telas de marketshare: altura em em, proporcional ao maior valor."""
+    alturas = escala([i["valor"] for i in itens], altura)
+    maior = max([i["valor"] or 0 for i in itens] or [0])
+    for i, a in zip(itens, alturas):
+        i["altura"] = a
+    linha = (media / maior * altura) if (media is not None and maior) else None
+    return {"itens": itens, "linha": linha}
 
 
 # ------------------------------------------------------------------ empresa
 def p01(conn, mes, esc):
-    return {"mes_texto": ind.mes_texto(mes)}
+    return {"mes_texto": ind.mes_texto(mes), "equipe": parametro(conn, "capa_equipe", ""),
+            "local": parametro(conn, "capa_local", "")}
 
 
 def p02(conn, mes, esc):
     return {"e": ind.estrutura(conn, mes)}
 
 
+CORES_LIDERANCA = ["#003F60", "#66A3AF", "#000935"]
+
+
 def p03(conn, mes, esc):
-    return {"lideres": ind.lideranca(conn)}
+    info = _ufs_info(conn)
+    colunas = [{"nome": s["nome"], "foto": s["foto"],
+                "cargo": ("SUPERINTENDENTE " + _regioes(info, s["uf"])).strip()} for s in ind.lideranca(conn)]
+    presidente = (parametro(conn, "presidente_nome", "") or "").strip()
+    if presidente:
+        meio = len(colunas) // 2
+        colunas.insert(meio, {"nome": presidente, "cargo": parametro(conn, "presidente_cargo", ""),
+                              "foto": parametro(conn, "presidente_foto_url", "") or None, "centro": True})
+        centro = meio
+    else:
+        centro = None
+    for i, c in enumerate(colunas):
+        if centro is None:
+            c["cor"] = CORES_LIDERANCA[2] if i % 2 == 0 else CORES_LIDERANCA[1]
+        else:
+            dist = abs(i - centro)
+            c["cor"] = CORES_LIDERANCA[0] if dist == 0 else CORES_LIDERANCA[1 if dist % 2 else 2]
+    return {"colunas": colunas}
+
+
+# Deslocamento do rótulo da UF nos estados pequenos do mapa (fica do lado, como no Canva).
+ROTULO_FORA = {"RN": (13, -9), "PB": (14, 2), "PE": (14, 9), "AL": (11, 7), "SE": (8, 10),
+               "ES": (9, 9), "RJ": (2, 12), "DF": (0, 11)}
 
 
 def p04(conn, mes, esc):
-    return {"cartoes": ind.resultados_mes(conn, mes), "mapa": mapa_uf(ind.ativos_por_uf(conn, mes))}
+    cartoes = ind.resultados_mes(conn, mes)
+    m1, m2 = ind.somar_meses(mes, -1), ind.somar_meses(mes, -2)
+    ativos = ind.ativos_por_uf(conn, mes)
+    pinos = []
+    for uf, g in MAPA_UFS.items():
+        v = ativos.get(uf)
+        if not v:
+            continue
+        dx, dy = ROTULO_FORA.get(uf, (0, 9))
+        pinos.append({"uf": uf, "valor": v, "x": g["x"], "y": g["y"], "rx": g["x"] + dx, "ry": g["y"] + dy,
+                      "fora": uf in ROTULO_FORA})
+    return {"cartoes": cartoes, "m1": m1, "m2": m2, "ano": mes[:4], "mes_ref": mes,
+            "mapa": {"viewbox": VIEWBOX, "ufs": MAPA_UFS, "pinos": pinos}}
 
 
 def p05(conn, mes, esc):
     mun = ind.municipios(conn, mes, ind.EMPRESA)
-    linhas = sorted(mun["por_uf"], key=lambda u: u["share"] or 0, reverse=True)
-    grafico = barras([u["uf"] for u in linhas], [u["share"] for u in linhas], fmt="pct",
-                     sub_rotulos=[f"{u['acima']} mun." for u in linhas],
-                     linha={"valor": mun["share"], "rotulo": f"Empresa {pct(mun['share'])}"})
-    return {"mun": mun, "linhas": linhas, "grafico": grafico}
+    info = _ufs_info(conn)
+    linhas = sorted([u for u in mun["por_uf"] if u["acima"]], key=lambda u: u["share"] or 0, reverse=True)
+    itens = [{"rotulo": u["uf"], "sub": u["acima"], "valor": u["share"] or 0, "fmt": "pct1",
+              "bandeira": info.get(u["uf"], {}).get("bandeira")} for u in linhas]
+    return {"mun": mun, "barras": _barras(itens, 18.6, mun["share"])}
 
 
 def p06(conn, mes, esc):
     ms = ind.marketshare_banco(conn, mes)
-    grafico = barras([b["nome"] for b in ms["linhas"]], [b["share"] for b in ms["linhas"]], fmt="pct2")
-    return {"ms": ms, "grafico": grafico}
+    itens = [{"rotulo": b["nome"], "valor": b["share"] or 0, "fmt": "pct2"} for b in ms["linhas"]]
+    return {"ms": ms, "barras": _barras(itens, 6.2)}
 
 
 def p07(conn, mes, esc):
     ms = ind.marketshare_inss(conn, mes, ind.EMPRESA)
-    linhas = sorted(ms["por_uf"], key=lambda u: u["share"] or 0, reverse=True)
-    grafico = barras([u["uf"] for u in linhas], [u["share"] for u in linhas], fmt="pct2",
-                     linha={"valor": ms["share"], "rotulo": f"Empresa {pct(ms['share'], 2)}"})
-    return {"ms": ms, "linhas": linhas, "grafico": grafico}
+    info = _ufs_info(conn)
+    linhas = sorted([u for u in ms["por_uf"] if u["mercado"]], key=lambda u: u["share"] or 0, reverse=True)
+    itens = [{"rotulo": u["uf"], "valor": u["share"] or 0, "fmt": "pct2",
+              "bandeira": info.get(u["uf"], {}).get("bandeira")} for u in linhas]
+    return {"ms": ms, "barras": _barras(itens, 16.5, ms["share"])}
+
+
+CORES_GRUPO = {"INSS/FGTS": "#0A1C67", "Convênio/Produtos": "#379EBA", "CLT": "#84CFDF", "Outros": "#A9B8CC"}
 
 
 def p08(conn, mes, esc):
     h = ind.producao_historica(conn, mes, ind.EMPRESA)
-    grafico = empilhado(h["rotulos"], [{"rotulo": s["grupo"], "valores": s["valores"], "pct": s["pct"]}
-                                       for s in h["series"]], fmt="brl_curto", totais=h["totais"])
-    return {"h": h, "grafico": grafico}
+    alturas_tot = escala(h["totais"], 20.5)
+    colunas = []
+    for j, (m, total, alt) in enumerate(zip(h["meses"], h["totais"], alturas_tot)):
+        segs = []
+        for s in h["series"]:
+            v = s["valores"][j]
+            if not v:
+                continue
+            segs.append({"grupo": s["grupo"], "valor": v, "pct": s["pct"][j], "cor": CORES_GRUPO.get(s["grupo"], "#A9B8CC"),
+                         "claro": s["grupo"] == "CLT", "altura": alt * v / total if total else 0})
+        colunas.append({"mes": m, "total": total, "segs": segs})
+    legenda = [{"grupo": s["grupo"], "cor": CORES_GRUPO.get(s["grupo"], "#A9B8CC")} for s in h["series"]]
+    return {"h": h, "colunas": colunas, "legenda": legenda, "ano": mes[:4]}
 
 
 def p09(conn, mes, esc):
@@ -110,37 +175,76 @@ def p16(conn, mes, esc):
 # ------------------------------------------------------------------ hierarquia
 def p11(conn, mes, esc):
     lider = esc_mod.lider(conn, esc)
-    equipe = esc_mod.subordinados(conn, esc)
-    if esc.nivel == "gerente":
-        equipe = []
-    return {"lider": lider, "equipe": equipe}
+    equipe = [] if esc.nivel == "gerente" else esc_mod.subordinados(conn, esc)
+    info = _ufs_info(conn)
+    for p in equipe:
+        if p["nivel"] == "superintendente":
+            p["descricao"] = ("SUPERINTENDENTE " + _regioes(info, p["uf"])).strip()
+        else:
+            p["descricao"] = f"{p['cargo'] or ''} {'/'.join(sorted(set(str(p['uf'] or '').split(','))))}".strip()
+    n = len(equipe)
+    tamanho = "g" if n <= 2 else "m" if n <= 4 else "p" if n <= 9 else "pp"
+    return {"lider": lider, "equipe": equipe, "tamanho": tamanho}
 
 
-def _graficos_evolucao(conn, mes, esc):
+def _evolucao(conn, mes, esc) -> dict:
+    """Colunas dos 3 meses (Produção na base + Cadastros, Ativos e Produzindo empilhados) e comparativo de spread."""
     ev = ind.evolucao(conn, mes, esc)
-    g1 = agrupado_com_linha(ev["rotulos"], [
-        {"rotulo": "Cadastros", "valores": ev["cadastros"]},
-        {"rotulo": "Ativos", "valores": ev["ativos"]},
-        {"rotulo": "Produzindo", "valores": ev["produzindo"]},
-    ], {"rotulo": "Produção", "valores": ev["producao"]})
-    g2 = barras(ev["rotulos"], ev["spread"], fmt="pct2", cor=[CORES["cinza_azul"], CORES["claro"], CORES["petroleo"]])
-    return g1, g2
+    meses = ind.ultimos_meses(mes, 3)
+    somas = [c + a + p for c, a, p in zip(ev["cadastros"], ev["ativos"], ev["produzindo"])]
+    maior = max(somas or [0]) or 1
+    colunas = []
+    for j, m in enumerate(meses):
+        segs = []
+        for campo, cor in (("cadastros", "#0B4F73"), ("ativos", "#7FA3B5"), ("produzindo", "#3AA0BF")):
+            v = ev[campo][j] or 0
+            segs.append({"campo": campo, "valor": v, "cor": cor, "altura": max(1.15, v / maior * 7.2)})
+        colunas.append({"mes": m, "producao": ev["producao"][j], "segs": list(reversed(segs))})
+    spreads = ev["spread"]
+    alturas = escala(spreads, 4.2, 1.4)
+    cores = ["#01A5C9", "#6894C0", "#0B1E6B"]
+    spread = [{"mes": m, "valor": v, "altura": a, "cor": c} for m, v, a, c in zip(meses, spreads, alturas, cores)]
+    return {"colunas": colunas, "spread": spread}
+
+
+def _spread_parceiros(conn, mes, esc) -> dict:
+    sp = ind.spread_parceiros(conn, mes, esc)
+    todos = sp["melhores"] + sp["piores"]
+    maior = max([x["spread"] or 0 for x in todos] or [0]) or 1
+    cores = ["#A3B6CB", "#01A5C9", "#6894C0"]
+    for lista in (sp["melhores"], sp["piores"]):
+        for i, x in enumerate(lista):
+            x["largura"] = max(8, (x["spread"] or 0) / maior * 100)
+            x["cor"] = cores[i % 3]
+    return sp
 
 
 def p12(conn, mes, esc):
     alcif = ind.bloco_indicadores(conn, mes, ind.EMPRESA)
     desempenho = ind.bloco_indicadores(conn, mes, esc, media_ref=alcif)
-    g1, g2 = _graficos_evolucao(conn, mes, esc)
+    info = _ufs_info(conn)
+    ufs = ind.tabela_ufs(conn, mes, esc)
+    for u in ufs:
+        u["bandeira"] = info.get(u["uf"], {}).get("bandeira")
+        u["presenca"] = (u["presentes"] / u["acima"]) if u["acima"] else None
     return {
         "lider": esc_mod.lider(conn, esc), "alcif": alcif, "desempenho": desempenho,
         "bancos": ind.top_bancos(conn, mes, esc), "convenios": ind.top_convenios(conn, mes, esc),
-        "g_evolucao": g1, "g_spread": g2, "ufs": ind.tabela_ufs(conn, mes, esc),
-        "spread_parc": ind.spread_parceiros(conn, mes, esc),
+        "ev": _evolucao(conn, mes, esc), "ufs": ufs, "sp": _spread_parceiros(conn, mes, esc),
+        "pop_min": parametro_float(conn, "populacao_min_municipio", 15000),
     }
 
 
 def p13(conn, mes, esc):
-    return {"lider": esc_mod.lider(conn, esc), "meta": ind.meta_producao(conn, mes, esc)}
+    meta = ind.meta_producao(conn, mes, esc)
+    info = _ufs_info(conn)
+    for l in meta["linhas"]:
+        l["bandeira"] = info.get(l["uf"], {}).get("bandeira")
+    return {"lider": esc_mod.lider(conn, esc), "meta": meta}
+
+
+MIX_ROTULO = {"INSS": "PRODUÇÃO INSS", "Convênios": "PRODUÇÃO CONVÊNIOS", "Produtos": "PRODUÇÃO PRODUTOS",
+              "FGTS": "PRODUÇÃO FGTS", "CLT": "PRODUÇÃO CLT", "Outros": "OUTROS"}
 
 
 def p14(conn, mes, esc):
@@ -148,15 +252,22 @@ def p14(conn, mes, esc):
     alcif = ind.bloco_indicadores(conn, mes, ind.EMPRESA)
     ref_lider = Escopo("superintendente", lider.get("cod_superintendente"))
     media_lider = ind.bloco_indicadores(conn, mes, ref_lider)
+    sup = esc_mod.lider(conn, ref_lider)
     desempenho = ind.bloco_indicadores(conn, mes, esc, media_ref=alcif)
-    g1, g2 = _graficos_evolucao(conn, mes, esc)
+    mix = [{**m, "rotulo": MIX_ROTULO.get(m["mix"], m["mix"].upper())} for m in ind.mix_producao(conn, mes, esc)]
     return {
         "lider": lider, "alcif": alcif, "media_lider": media_lider, "desempenho": desempenho,
-        "mix": ind.mix_producao(conn, mes, esc), "bancos": ind.top_bancos(conn, mes, esc),
-        "convenios": ind.top_convenios(conn, mes, esc), "g_evolucao": g1, "g_spread": g2,
-        "parceiros": ind.top_parceiros(conn, mes, esc), "queda": ind.parceiros_em_queda(conn, mes, esc),
-        "spread_parc": ind.spread_parceiros(conn, mes, esc),
+        "nome_media_lider": ("MÉDIA " + primeiro_nome(sup.get("nome"))).upper() if sup.get("nome") else "MÉDIA DO LÍDER",
+        "mix": mix, "bancos": ind.top_bancos(conn, mes, esc), "convenios": ind.top_convenios(conn, mes, esc),
+        "ev": _evolucao(conn, mes, esc), "parceiros": ind.top_parceiros(conn, mes, esc),
+        "queda": ind.parceiros_em_queda(conn, mes, esc), "m1": ind.somar_meses(mes, -1), "mes_ref": mes,
+        "sp": _spread_parceiros(conn, mes, esc),
     }
+
+
+# Quantas linhas cabem nas listas da P15 (o resto vira "+ N municípios").
+CABE_PRESENTES = 46
+CABE_AUSENTES_COLUNA = 56
 
 
 def p15(conn, mes, esc):
@@ -164,10 +275,24 @@ def p15(conn, mes, esc):
     ufs = esc_mod.ufs(conn, esc)
     mun = ind.lista_municipios(conn, mes, esc, ufs)
     ms = ind.marketshare_inss(conn, mes, esc)
-    bandeiras = {r["uf"]: r["bandeira_url"] for r in conn.execute("SELECT uf, bandeira_url FROM ufs")}
+    info = _ufs_info(conn)
+    presentes, ausentes = mun["presentes"], mun["ausentes"]
+    total = len(presentes) + len(ausentes)
+    pct_pres = len(presentes) / total if total else 0
+    cab = CABE_AUSENTES_COLUNA
+
+    def pos(inicio, fim):  # posição (% do quadrado) do rótulo no meio da fatia; 0° = topo, sentido horário
+        a = math.radians((inicio + fim) / 2)
+        return round(50 + 30 * math.sin(a), 1), round(50 - 30 * math.cos(a), 1)
+
+    graus = pct_pres * 360
     return {
-        "lider": lider, "ufs": ufs, "bandeiras": bandeiras, "mun": mun, "ms": ms,
-        "grafico": rosca(["Presente", "Ausente"], [len(mun["presentes"]), len(mun["ausentes"])]),
+        "pop_min": parametro_float(conn, "populacao_min_municipio", 15000),
+        "pos_pres": pos(0, graus), "pos_aus": pos(graus, 360),
+        "lider": lider, "ufs": [{"uf": u, **info.get(u, {})} for u in ufs], "mun": mun, "ms": ms,
+        "pct_presente": pct_pres, "graus": round(graus, 2),
+        "presentes": presentes[:CABE_PRESENTES], "sobra_presentes": max(0, len(presentes) - CABE_PRESENTES),
+        "ausentes_cols": [ausentes[:cab], ausentes[cab:2 * cab]], "sobra_ausentes": max(0, len(ausentes) - 2 * cab),
     }
 
 
@@ -183,7 +308,7 @@ PAGINAS: list[Pagina] = [
     Pagina("p09", "Principais bancos e convênios", "empresa", p09),
     Pagina("p10", "Performance da empresa", "empresa", p10),
     Pagina("p11", "Equipe", "hierarquia", p11),
-    Pagina("p12", "Evolução de indicadores", "hierarquia", p12),
+    Pagina("p12", "Desempenho e expansão", "hierarquia", p12),
     Pagina("p13", "Meta de produção por UF", "hierarquia", p13),
     Pagina("p14", "Desempenho do gerente", "hierarquia", p14, precisa_gerente=True),
     Pagina("p15", "Resultado / expansão do gerente", "hierarquia", p15, precisa_gerente=True),

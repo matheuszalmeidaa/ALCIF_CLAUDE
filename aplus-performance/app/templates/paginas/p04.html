@@ -1,28 +1,39 @@
-{% from "_macros.html" import cabecalho, pilula %}
-<section class="slide">
-  {{ cabecalho("Resultados do mês", mes_texto) }}
-  <div class="slide-corpo duas-col largura-60-40">
-    <div class="pilha-cartoes">
+{% from "_macros.html" import marca, icone %}
+{% set icones = ['producao', 'cadastros', 'ativos', 'produzindo'] %}
+<section class="slide s-resultados">
+  <div class="res-esq">
+    {{ marca('branco') }}
+    <h1 class="titulo-branco">RESULTADOS EM {{ d.ano }}</h1>
+    <h2 class="sub-cond teal">PRODUÇÃO ({{ d.mes_ref|mes_nome|upper }})</h2>
+    <div class="res-cartoes">
       {% for c in d.cartoes %}
-        <div class="cartao-resultado">
-          <div class="cr-titulo">{{ c.titulo }}</div>
-          <div class="cr-atual">{{ c.atual|brl_curto if c.fmt == 'brl' else c.atual|inteiro }}</div>
-          <div class="cr-hist">
-            <span><small>{{ c.rotulos[1] }}</small>{{ c.m1|brl_curto if c.fmt == 'brl' else c.m1|inteiro }} {{ pilula(c.var_m1) }}</span>
-            <span><small>{{ c.rotulos[0] }}</small>{{ c.m2|brl_curto if c.fmt == 'brl' else c.m2|inteiro }} {{ pilula(c.var_m2) }}</span>
+        {% set e_brl = c.fmt == 'brl' %}
+        <div class="res-cartao">
+          {{ icone(icones[loop.index0]) }}
+          <div class="rc-txt">
+            <div class="rc-tit"><b>{% if e_brl %}{{ (c.atual / 1e6)|decimal(0) }} MM{% elif loop.index0 == 1 %}+{{ c.atual|inteiro }}{% else %}{{ c.atual|inteiro }}{% endif %}</b> {{ c.titulo }}</div>
+            <div class="rc-hist"><i>{{ d.m1|mes_nome }}: {{ c.m1|milhoes if e_brl else c.m1|inteiro }}</i><span class="pilula">{{ c.var_m1|pct(0) }}</span></div>
+            <div class="rc-hist"><i>{{ d.m2|mes_nome }}: {{ c.m2|milhoes if e_brl else c.m2|inteiro }}</i><span class="pilula">{{ c.var_m2|pct(0) }}</span></div>
           </div>
         </div>
       {% endfor %}
     </div>
-    <div>
-      <h3>Parceiros ativos por UF</h3>
-      <div class="mapa-uf">
-        {% for t in d.mapa %}
-          <div class="tile {{ 'sem' if not t.valor }}" style="grid-row: {{ t.linha }}; grid-column: {{ t.coluna }}; --nivel: {{ '%.2f'|format(0.15 + 0.85 * t.nivel) }}">
-            <b>{{ t.uf }}</b><span>{{ t.valor|inteiro if t.valor else '' }}</span>
-          </div>
-        {% endfor %}
-      </div>
+  </div>
+  <div class="res-dir">
+    <svg class="mapa" viewBox="{{ d.mapa.viewbox }}" role="img" aria-label="Parceiros ativos por estado">
+      <defs><radialGradient id="cabeca-pino" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#7FE0F2"/><stop offset=".55" stop-color="#25B3D5"/><stop offset="1" stop-color="#0E7FA0"/></radialGradient></defs>
+      {% for uf, g in d.mapa.ufs.items() %}<path class="uf" d="{{ g.path }}"><title>{{ g.nome }}</title></path>{% endfor %}
+      {% for p in d.mapa.pinos %}
+        <g class="pino">
+          <line x1="{{ p.x }}" y1="{{ p.y }}" x2="{{ p.x }}" y2="{{ p.y - 8 }}"/>
+          <circle cx="{{ p.x }}" cy="{{ p.y - 14 }}" r="8" fill="url(#cabeca-pino)"/>
+          <text class="pino-num {{ 'longo' if p.valor >= 100 }}" x="{{ p.x }}" y="{{ p.y - 11.6 }}">{{ p.valor }}</text>
+          <text class="pino-uf {{ 'fora' if p.fora }}" x="{{ p.rx }}" y="{{ p.ry }}">{{ p.uf }}</text>
+        </g>
+      {% endfor %}
+    </svg>
+    <div class="mapa-legenda">PARCEIROS ATIVOS POR ESTADO
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
     </div>
   </div>
 </section>

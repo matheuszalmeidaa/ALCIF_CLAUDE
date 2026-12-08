@@ -1,18 +1,13 @@
-{% from "_macros.html" import cabecalho, avatar %}
-<section class="slide">
-  {{ cabecalho("Liderança", mes_texto) }}
-  <div class="slide-corpo">
-    {% for s in d.lideres %}
-      <div class="lideranca-sup">
-        <div class="card-pessoa grande">{{ avatar(s.nome, s.foto, "lg") }}<strong>{{ s.nome }}</strong><small>Superintendente · {{ s.uf|replace(',', ' · ') }}</small></div>
-        <div class="grade-equipe">
-          {% for r in s.regionais %}
-            <div class="card-pessoa">{{ avatar(r.nome, r.foto) }}<strong>{{ r.nome }}</strong><small>Regional · {{ r.uf|replace(',', ' · ') }}</small></div>
-          {% endfor %}
-        </div>
-      </div>
-    {% else %}
-      <p class="vazio">Importe a base de hierarquia para montar a liderança.</p>
-    {% endfor %}
-  </div>
+{% from "_macros.html" import marca, foto %}
+{% set tons = {'#003F60': 'petroleo', '#66A3AF': 'aco', '#000935': 'noite'} %}
+<section class="slide s-lideranca">
+  {{ marca('branco') }}
+  {% for c in d.colunas %}
+    <div class="lid-col tom-{{ tons.get(c.cor, 'noite') }} {{ 'centro' if c.centro }}">
+      <div class="lid-texto"><b>{{ c.nome|upper }}</b><span>{{ (c.cargo or '')|upper }}</span></div>
+      {{ foto(c.nome, c.foto, 'lid-foto') }}
+    </div>
+  {% else %}
+    <p class="vazio claro">Importe a base de hierarquia para montar a liderança.</p>
+  {% endfor %}
 </section>

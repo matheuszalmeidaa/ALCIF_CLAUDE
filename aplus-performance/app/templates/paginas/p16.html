@@ -1,7 +1,8 @@
-<section class="slide slide-capa">
-  <div class="capa">
-    <div class="capa-marca"><span class="marca-a">A+</span> PERFORMANCE</div>
-    <div class="capa-empresa">Obrigado!</div>
-    <div class="capa-sub">{{ nome_empresa }} · {{ mes_texto }}</div>
+{% from "_macros.html" import marca %}
+<section class="slide s-fim">
+  {{ marca() }}
+  <div class="fim-txt">
+    <h1>RESULTADO DE VERDADE NÃO É PROJEÇÃO</h1>
+    <p>É a nossa vida real todos os dias.</p>
   </div>
 </section>

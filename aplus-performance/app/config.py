@@ -9,7 +9,10 @@ import secrets
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.getenv("APLUS_DATA_DIR", BASE_DIR / "data"))
+
+# No Vercel só /tmp aceita escrita, e ele é apagado a cada partida da função.
+NA_VERCEL = bool(os.getenv("VERCEL"))
+DATA_DIR = Path(os.getenv("APLUS_DATA_DIR", "/tmp/aplus" if NA_VERCEL else BASE_DIR / "data"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 DB_PATH = Path(os.getenv("APLUS_DB", DATA_DIR / "aplus.db"))
@@ -23,6 +26,9 @@ if not SECRET_KEY:
         SECRET_KEY = _secret_file.read_text().strip()
     else:
         SECRET_KEY = secrets.token_urlsafe(48)
+        if NA_VERCEL:
+            print("AVISO: defina APLUS_SECRET_KEY no Vercel, senão o login cai a cada partida da função.",
+                  flush=True)
         _secret_file.write_text(SECRET_KEY)
         try:
             _secret_file.chmod(0o600)
@@ -37,10 +43,13 @@ ADMIN_LOGIN = os.getenv("APLUS_ADMIN_LOGIN", "admin")
 ADMIN_PASSWORD = os.getenv("APLUS_ADMIN_PASSWORD", "")
 
 # Em produção (HTTPS) deixe 1 para o cookie só trafegar em conexão segura.
-COOKIE_SECURE = os.getenv("APLUS_COOKIE_SECURE", "0") == "1"
+COOKIE_SECURE = os.getenv("APLUS_COOKIE_SECURE", "1" if NA_VERCEL else "0") == "1"
 SESSION_MAX_AGE = int(os.getenv("APLUS_SESSION_HORAS", "12")) * 3600
 
 # Limite de upload (MB)
 MAX_UPLOAD_MB = int(os.getenv("APLUS_MAX_UPLOAD_MB", "200"))
 
 NOME_EMPRESA = os.getenv("APLUS_NOME_EMPRESA", "ALCIF MAIS")
+
+# Modo demonstração: com o banco vazio, carrega os dados fictícios e os usuários de teste (senha Demo@2026).
+DEMO = os.getenv("APLUS_DEMO", "0") == "1"

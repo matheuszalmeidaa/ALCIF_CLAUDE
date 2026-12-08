@@ -1,14 +1,26 @@
-{% from "_macros.html" import cabecalho, grafico %}
-<section class="slide">
-  {{ cabecalho("Produção histórica", mes_texto) }}
-  <div class="slide-corpo duas-col largura-60-40">
-    {{ grafico(d.grafico, 400) }}
-    <table class="tab compacta">
-      <thead><tr><th></th>{% for r in d.h.rotulos %}<th class="num">{{ r }}</th>{% endfor %}</tr></thead>
-      <tbody>
-        {% for s in d.h.series %}<tr><td>{{ s.grupo }}</td>{% for v in s.valores %}<td class="num">{{ v|brl_curto }}</td>{% endfor %}</tr>{% endfor %}
-        <tr class="total"><td>Total</td>{% for t in d.h.totais %}<td class="num">{{ t|brl_curto }}</td>{% endfor %}</tr>
-      </tbody>
-    </table>
+{% from "_macros.html" import marca %}
+<section class="slide s-historica">
+  {{ marca() }}
+  <header class="tit-hist"><h1>PRODUÇÃO HISTÓRICA</h1><h2>{{ d.ano }} <span>{{ d.h.meses[0]|mes_sigla }} - {{ d.h.meses[-1]|mes_sigla }}</span></h2></header>
+  <div class="hist-legenda">{% for l in d.legenda %}<span><i style="background: {{ l.cor }}"></i>{{ l.grupo|upper }}</span>{% endfor %}</div>
+  <div class="hist-colunas">
+    {% for c in d.colunas %}
+      <div class="hist-col">
+        <div class="hist-total">{{ c.total|mm }}</div>
+        <div class="hist-pilha">
+          {% for s in c.segs|reverse %}
+            <div class="hist-seg {{ 'claro' if s.claro }}" style="height: {{ '%.2f'|format(s.altura) }}em; background: {{ s.cor }}">
+              {% if s.altura >= 1.6 %}<em>{{ s.pct|pct(0) }}</em><b>R${{ (s.valor / 1e6)|decimal(0) }}</b>{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="hist-mes">{{ c.mes|mes_sigla }}</div>
+      </div>
+    {% endfor %}
   </div>
+  <svg class="hist-deco" viewBox="0 0 293 655" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 125 L215 0 L293 45 V655 H0z" fill="#84CFDF" stroke="#6CBFD2" stroke-width="3"/>
+    <path d="M0 355 L215 230 L293 275 V655 H0z" fill="#379EBA" stroke="#6CBFD2" stroke-width="3"/>
+    <path d="M0 605 L215 480 L293 525 V655 H0z" fill="#0A1C67" stroke="#6CBFD2" stroke-width="3"/>
+  </svg>
 </section>

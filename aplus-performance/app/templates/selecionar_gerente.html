@@ -1,18 +1,15 @@
-{% from "_macros.html" import avatar, cabecalho %}
-<section class="slide">
-  {{ cabecalho(pagina.titulo, mes_texto, sub="Escolha o gerente") }}
-  <div class="slide-corpo">
-    <div class="grade-equipe">
-      {% for g in d.gerentes %}
-        <a class="card-pessoa" href="/tela/{{ pagina.id }}?escopo=gerente:{{ g.cod_gerente|urlencode }}">
-          {{ avatar(g.nome_gerente, g.foto_url) }}
-          <strong>{{ g.nome_gerente }}</strong>
-          <small>{{ g.cargo or 'Gerente' }}{% if g.uf %} · {{ g.uf }}{% endif %}</small>
-          <small class="fraco">{{ g.nome_regional }}</small>
-        </a>
-      {% else %}
-        <p class="vazio">Nenhum gerente nessa visão.</p>
-      {% endfor %}
-    </div>
+{% from "_macros.html" import marca, foto %}
+<section class="slide s-selecionar">
+  {{ marca() }}
+  <header class="titulo-centro"><h1>{{ pagina.titulo|upper }}</h1><h2>ESCOLHA O GERENTE</h2></header>
+  <div class="sel-grade">
+    {% for g in d.gerentes %}
+      <a class="eq-pessoa" href="/tela/{{ pagina.id }}?escopo=gerente:{{ g.cod_gerente|urlencode }}">
+        {{ foto(g.nome_gerente, g.foto_url, 'foto-quadrada') }}
+        <div class="eq-nome"><b>{{ g.nome_gerente|primeiro_nome|upper }}</b><b>{{ g.nome_gerente|resto_nome|upper }}</b><small>{{ (g.cargo or 'Gerente')|upper }}{% if g.uf %} · {{ g.uf }}{% endif %} · {{ g.nome_regional|upper }}</small></div>
+      </a>
+    {% else %}
+      <p class="vazio">Nenhum gerente nessa visão.</p>
+    {% endfor %}
   </div>
 </section>

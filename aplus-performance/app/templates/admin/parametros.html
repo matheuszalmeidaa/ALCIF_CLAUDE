@@ -14,6 +14,8 @@
           <select name="{{ p.chave }}"><option value="ativo" {{ 'selected' if p.valor == 'ativo' }}>ativo</option><option value="produzindo" {{ 'selected' if p.valor == 'produzindo' }}>produzindo</option></select>
         {% elif p.chave == 'variacao_base' %}
           <select name="{{ p.chave }}"><option value="anterior" {{ 'selected' if p.valor == 'anterior' }}>anterior</option><option value="atual" {{ 'selected' if p.valor == 'atual' }}>atual</option></select>
+        {% elif p.chave in PARAMETROS_TEXTO %}
+          <input name="{{ p.chave }}" value="{{ p.valor }}">
         {% else %}
           <input name="{{ p.chave }}" value="{{ p.valor }}" inputmode="decimal" pattern="[0-9.,]+">
         {% endif %}

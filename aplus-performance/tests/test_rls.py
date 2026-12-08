@@ -25,11 +25,11 @@ def test_regional_nao_ve_outra_regional(cliente, bases):
 
 def test_apresentacao_do_regional_so_tem_a_equipe_dele(cliente, bases):
     c = cliente("reg.nnordeste")
-    html = c.get("/apresentacao/completa?escopo=regional:R02").text
+    html = c.get("/apresentacao/completa?escopo=regional:R02").text.upper()
     for nome in _gerentes(bases, "R02").nome_gerente:
-        assert nome in html
+        assert nome.upper() in html
     for nome in bases["hierarquia"][bases["hierarquia"].cod_regional != "R02"].nome_gerente:
-        assert nome not in html, nome
+        assert nome.upper() not in html, nome
 
 
 def test_gerente_so_ve_ele_mesmo(cliente, bases):
@@ -67,7 +67,7 @@ def test_telas_da_empresa_iguais_para_todos(cliente):
     import re
     a = cliente("visualizador").get("/tela/p04").text
     r = cliente("reg.nnordeste").get("/tela/p04").text
-    pega = lambda html: re.findall(r'class="cr-atual">([^<]+)<', html)
+    pega = lambda html: re.findall(r'class="rc-tit"><b>([^<]+)<', html)
     assert pega(a) and pega(a) == pega(r)
 
 

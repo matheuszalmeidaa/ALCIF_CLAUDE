@@ -1,8 +1,9 @@
-<section class="slide slide-capa">
-  <div class="capa">
-    <div class="capa-marca"><span class="marca-a">A+</span> PERFORMANCE</div>
-    <div class="capa-empresa">{{ nome_empresa }}</div>
-    <div class="capa-mes">{{ d.mes_texto }}</div>
-    <div class="capa-sub">Apresentação de resultados</div>
+<section class="slide s-capa">
+  <img class="capa-logo" src="/static/img/alcif-branco.png" alt="{{ nome_empresa }}">
+  <div class="capa-titulo">
+    <span class="capa-a">A+</span>
+    <span class="capa-perf">PERFORMANCE</span>
+    <span class="capa-mensal">Mensal</span>
   </div>
+  <footer class="capa-rodape"><span>{{ d.mes_texto }}</span><span>{{ d.equipe }}</span><span>{{ d.local }}</span></footer>
 </section>

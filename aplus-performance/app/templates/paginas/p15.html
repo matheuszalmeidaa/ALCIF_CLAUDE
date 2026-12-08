@@ -1,33 +1,36 @@
-{% from "_macros.html" import cabecalho, grafico %}
-<section class="slide">
-  {{ cabecalho(d.lider.nome, mes_texto, lider=d.lider, sub="Resultado e expansão") }}
-  <div class="slide-corpo grade-p15">
-    <div>
-      <div class="ufs-gerente">
-        {% for uf in d.ufs %}
-          <span class="uf-chip">{% if d.bandeiras.get(uf) %}<img src="{{ d.bandeiras[uf] }}" alt="">{% endif %}{{ uf }}</span>
-        {% else %}<span class="vazio">Gerente sem UF na hierarquia.</span>{% endfor %}
-      </div>
-      <div class="pilha-kpis">
-        <div><span class="rotulo">Marketshare INSS</span><span class="valor">{{ d.ms.share|pct(2) }}</span></div>
-        <div><span class="rotulo">Municípios no corte</span><span class="valor">{{ d.mun.total|inteiro }}</span></div>
-        <div><span class="rotulo">Presença</span><span class="valor">{{ d.mun.share|pct }}</span></div>
-      </div>
-      {{ grafico(d.grafico, 220) }}
+{% from "_macros.html" import marca, cabeca_pessoa, bandeira_uf %}
+<section class="slide s-expansao">
+  {{ marca() }}
+  {{ cabeca_pessoa(d.lider, 'RESULTADO/EXPANSÃO') }}
+  <div class="exp-esq">
+    <div class="exp-topo">
+      <div class="exp-bandeiras n{{ [d.ufs|length, 3]|min }}">{% for u in d.ufs[:3] %}{{ bandeira_uf(u.uf, u.bandeira) }}{% endfor %}</div>
+      <div class="exp-uf"><b>{{ (d.ufs[0].nome if d.ufs|length == 1 else d.ufs|map(attribute='uf')|join('/'))|upper }}</b><span>{{ d.ms.share|pct(2) }}</span></div>
+      <div class="exp-15k"><b>COM MAIS DE {{ d.pop_min|mil_aprox|upper }} HABITANTES</b><span>{{ d.mun.total|inteiro }}</span></div>
     </div>
-    <div>
-      <h3>Presente ({{ d.mun.presentes|length }})</h3>
-      <div class="rolagem"><table class="tab compacta"><thead><tr><th>Município</th><th class="num">População</th></tr></thead>
-        <tbody>{% set lista = d.mun.presentes[:18] if modo == "slide" else d.mun.presentes %}{% for m in lista %}<tr><td>{{ m.municipio }}{% if d.ufs|length > 1 %} · {{ m.uf }}{% endif %}</td><td class="num">{{ m.populacao|inteiro }}</td></tr>
-        {% else %}<tr><td colspan="2" class="vazio">Nenhum município presente.</td></tr>{% endfor %}
-        {% if d.mun.presentes|length > lista|length %}<tr class="total"><td colspan="2">+ {{ d.mun.presentes|length - lista|length }} municípios (lista completa na tela)</td></tr>{% endif %}</tbody></table></div>
-    </div>
-    <div>
-      <h3>Ausente ({{ d.mun.ausentes|length }})</h3>
-      <div class="rolagem"><table class="tab compacta"><thead><tr><th>Município</th><th class="num">População</th></tr></thead>
-        <tbody>{% set lista = d.mun.ausentes[:18] if modo == "slide" else d.mun.ausentes %}{% for m in lista %}<tr><td>{{ m.municipio }}{% if d.ufs|length > 1 %} · {{ m.uf }}{% endif %}</td><td class="num">{{ m.populacao|inteiro }}</td></tr>
-        {% else %}<tr><td colspan="2" class="vazio">Sem municípios ausentes.</td></tr>{% endfor %}
-        {% if d.mun.ausentes|length > lista|length %}<tr class="total"><td colspan="2">+ {{ d.mun.ausentes|length - lista|length }} municípios (lista completa na tela)</td></tr>{% endif %}</tbody></table></div>
+    <div class="exp-pizza">
+      <div class="pizza" style="--g: {{ d.graus }}deg">
+        {% if d.pct_presente > 0.04 %}<b style="left: {{ d.pos_pres[0] }}%; top: {{ d.pos_pres[1] }}%">{{ d.pct_presente|pct(0) }}</b>{% endif %}
+        {% if d.pct_presente < 0.96 %}<b style="left: {{ d.pos_aus[0] }}%; top: {{ d.pos_aus[1] }}%">{{ (1 - d.pct_presente)|pct(0) }}</b>{% endif %}
+      </div>
+      <div class="pz-rot pz-pres">PRESENTE<br>{{ d.mun.presentes|length }}</div>
+      <div class="pz-rot pz-aus">AUSENTE<br>{{ d.mun.ausentes|length }}</div>
     </div>
   </div>
+  <div class="lista-mun presente">
+    <h3>PRESENTE</h3>
+    <ul>{% for m in d.presentes %}<li><span>{{ m.municipio }}{% if d.ufs|length > 1 %} · {{ m.uf }}{% endif %}</span><span>{{ m.populacao|inteiro }}</span></li>{% else %}<li class="vazio">Nenhum município presente.</li>{% endfor %}
+      {% if d.sobra_presentes %}<li class="sobra">+ {{ d.sobra_presentes }} municípios</li>{% endif %}</ul>
+  </div>
+  {% for col in d.ausentes_cols %}
+    {% set primeira = loop.first %}{% set ultima = loop.last %}
+    {% if primeira or col %}
+    <div class="lista-mun ausente">
+      <h3>AUSENTE</h3>
+      <ul>{% for m in col %}<li><span>{{ m.municipio }}{% if d.ufs|length > 1 %} · {{ m.uf }}{% endif %}</span><span>{{ m.populacao|inteiro }}</span></li>{% endfor %}
+        {% if primeira and not col %}<li class="vazio">Sem municípios ausentes.</li>{% endif %}
+        {% if ultima and d.sobra_ausentes %}<li class="sobra">+ {{ d.sobra_ausentes }} municípios</li>{% endif %}</ul>
+    </div>
+    {% endif %}
+  {% endfor %}
 </section>

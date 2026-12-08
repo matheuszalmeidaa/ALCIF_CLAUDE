@@ -4,8 +4,8 @@
 {% block topo %}{% endblock %}
 {% block conteudo %}
 <main class="caixa-login">
-  <div class="marca grande"><span class="marca-a">A+</span> Performance</div>
-  <p class="fraco">{{ nome_empresa }}</p>
+  <img class="logo-login" src="/static/img/alcif-marinho.png" alt="{{ nome_empresa }}">
+  <div class="titulo-login">A+ PERFORMANCE<span>Mensal</span></div>
   <form method="post" action="/login" autocomplete="on">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="proximo" value="{{ proximo }}">

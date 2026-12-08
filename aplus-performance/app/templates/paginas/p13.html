@@ -1,25 +1,26 @@
-{% from "_macros.html" import cabecalho %}
+{% from "_macros.html" import marca, bandeira_uf %}
 {% set m = d.meta %}
-<section class="slide">
-  {{ cabecalho(d.lider.titulo or "ALCIF MAIS", mes_texto, lider=d.lider, sub="Meta de produção INSS por UF") }}
-  <div class="slide-corpo duas-col largura-70-30">
-    <table class="tab">
-      <thead><tr><th>UF</th><th class="num">Mercado INSS</th><th class="num">Marketshare</th><th class="num">Produção INSS</th><th class="num">Meta share</th><th class="num">Meta produção</th><th class="num">Falta</th></tr></thead>
-      <tbody>
-        {% for l in m.linhas %}
-        <tr><td>{{ l.uf }}</td><td class="num">{{ l.mercado|brl_curto }}</td><td class="num">{{ l.share|pct(2) }}</td><td class="num">{{ l.producao_inss|brl_curto }}</td>
-          <td class="num">{{ l.meta_share|pct(2) }}</td><td class="num">{{ l.meta_producao|brl_curto }}</td>
-          <td class="num">{% if l.crescimento is none %}—{% elif l.crescimento <= 0 %}<span class="verde">meta batida</span>{% else %}{{ l.crescimento|pct(0) }}{% endif %}</td></tr>
-        {% else %}<tr><td colspan="7" class="vazio">Sem mercado INSS para as UFs dessa visão.</td></tr>{% endfor %}
-      </tbody>
-    </table>
-    <div class="pilha-kpis">
-      <div><span class="rotulo">Mercado INSS</span><span class="valor">{{ m.mercado|brl_curto }}</span></div>
-      <div><span class="rotulo">Marketshare INSS</span><span class="valor">{{ m.share|pct(2) }}</span></div>
-      <div><span class="rotulo">Produção INSS</span><span class="valor">{{ m.producao_inss|brl_curto }}</span></div>
-      <div><span class="rotulo">Meta share</span><span class="valor">{{ m.meta_share|pct(2) }}</span></div>
-      <div><span class="rotulo">Meta produção</span><span class="valor">{{ m.meta_producao|brl_curto }}</span></div>
-      <div class="destaque"><span class="rotulo">Crescimento necessário</span><span class="valor">{% if m.crescimento is none %}—{% elif m.crescimento <= 0 %}Meta batida{% else %}{{ m.crescimento|pct(0) }}{% endif %}</span></div>
-    </div>
+<section class="slide s-meta">
+  {{ marca() }}
+  <header class="titulo-meta"><h1>META PRODUÇÃO POR REGIONAL</h1><h2>CRESCIMENTO DE SHARE POR ESTADO</h2>{% if d.lider.nome %}<p>{{ d.lider.titulo }}</p>{% endif %}</header>
+  <div class="meta-tabela" style="--n: {{ [m.linhas|length, 1]|max }}">
+    <div class="mt-cab"><span></span><span>PRODUÇÃO BANCO</span><span>SHARE ATUAL</span><span>PRODUÇÃO {{ empresa_curta|upper }}</span><span>META SHARE</span><span>META PRODUÇÃO</span></div>
+    {% for l in m.linhas %}
+      <div class="mt-linha">
+        <span class="mt-uf">{{ bandeira_uf(l.uf, l.bandeira) }}<em>{{ l.uf }}</em></span>
+        <span>{{ l.mercado|brl }}</span><span>{{ l.share|pct(2) }}</span><span>{{ l.producao_inss|brl }}</span>
+        <span>{{ l.meta_share|pct(0 if (l.meta_share * 100) == ((l.meta_share * 100)|round) else 2) }}</span><span>{{ l.meta_producao|brl }}</span>
+      </div>
+    {% else %}<p class="vazio">Sem mercado INSS para as UFs dessa visão.</p>{% endfor %}
   </div>
+  <aside class="meta-lado">
+    <div class="script">Meta baseada no Inss</div>
+    {% for rotulo, valor in [("Produção Total Banco", m.mercado|brl), ("Marketshare Consolidado", m.share|pct(1)), ("Produção Total " ~ empresa_curta, m.producao_inss|brl), ("Meta Share", m.meta_share|pct(1)), ("Meta Produção", m.meta_producao|brl)] %}
+      <div class="ml-item"><span>{{ rotulo }}</span><b>{{ valor }}</b></div>
+    {% endfor %}
+    <div class="meta-seta">
+      <svg viewBox="0 0 60 200" aria-hidden="true"><path d="M48 6 C 6 40, 4 150, 44 186" fill="none" stroke="#0B4A6E" stroke-width="1.6"/><path d="M36 182 L45 188 L44 177" fill="none" stroke="#0B4A6E" stroke-width="1.6"/></svg>
+      <span>{% if m.crescimento is none %}sem meta{% elif m.crescimento <= 0 %}meta batida{% else %}{{ m.crescimento|pct(0) }} de crescimento{% endif %}</span>
+    </div>
+  </aside>
 </section>

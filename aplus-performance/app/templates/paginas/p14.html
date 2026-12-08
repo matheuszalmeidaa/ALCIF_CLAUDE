@@ -1,33 +1,41 @@
-{% from "_macros.html" import cabecalho, comparativo, tabela_bancos, tabela_convenios, grafico, spread_parceiros %}
-<section class="slide slide-denso">
-  {{ cabecalho(d.lider.nome, mes_texto, lider=d.lider, sub="Desempenho do gerente" ~ (" · " ~ d.lider.uf if d.lider.uf else "")) }}
-  <div class="slide-corpo grade-3">
-    <div>
-      <h3 class="primeiro">Indicadores</h3>
-      {{ comparativo([("Média " ~ nome_empresa, d.alcif), ("Média superint.", d.media_lider), ("Desempenho", d.desempenho)]) }}
-      <h3>Mix de produção</h3>
-      <table class="tab compacta"><tbody>{% for m in d.mix %}<tr><td>{{ m.mix }}</td><td class="num">{{ m.producao|brl_curto }}</td><td class="num">{{ m.pct|pct }}</td></tr>{% endfor %}</tbody></table>
-    </div>
-    <div>
-      <h3 class="primeiro">Principais bancos</h3>{{ tabela_bancos(d.bancos, com_mercado=false) }}
-      <h3>Principais convênios</h3>{{ tabela_convenios(d.convenios) }}
-      <h3>Principais parceiros</h3>
-      <table class="tab compacta"><tbody>{% for p in d.parceiros %}<tr><td>{{ p.nome }}</td><td class="num">{{ p.producao|brl_curto }}</td><td class="num">{{ p.pct_total|pct }}</td></tr>
-        {% else %}<tr><td class="vazio">Sem produção.</td></tr>{% endfor %}</tbody></table>
-      <h3>{{ d.queda.qtd }} parceiros em queda</h3>
-      <table class="tab compacta">
-        <thead><tr><th>Parceiro</th><th class="num">M-1</th><th class="num">Mês</th><th class="num">Var.</th><th class="num">Queda</th></tr></thead>
-        <tbody>{% for p in d.queda.top %}<tr><td>{{ p.nome }}</td><td class="num">{{ p.anterior|brl_curto }}</td><td class="num">{{ p.atual|brl_curto }}</td><td class="num vermelho">{{ p.queda_pct|pct(0) }}</td><td class="num vermelho">{{ p.queda_valor|brl_curto }}</td></tr>
-        {% else %}<tr><td colspan="5" class="vazio">Nenhum parceiro em queda.</td></tr>{% endfor %}
-        {% if d.queda.qtd %}<tr class="total"><td>Total ({{ d.queda.qtd }})</td><td class="num">{{ d.queda.total_anterior|brl_curto }}</td><td class="num">{{ d.queda.total_atual|brl_curto }}</td><td></td><td class="num vermelho">{{ d.queda.total_queda|brl_curto }}</td></tr>{% endif %}
-        </tbody>
-      </table>
-    </div>
-    <div>
-      <h3 class="primeiro">Evolução 3 meses</h3>{{ grafico(d.g_evolucao, 200) }}
-      <h3>Comparativo spread</h3>{{ grafico(d.g_spread, 150) }}
-      <h3>Spread de parceiros</h3>
-      {{ spread_parceiros(d.spread_parc) }}
+{% from "_macros.html" import marca, cabeca_pessoa, cartao_media_linha, faixa_tops, evolucao, faixa_spread %}
+<section class="slide s-gerente">
+  {{ marca() }}
+  {{ cabeca_pessoa(d.lider) }}
+  <div class="ger-cartoes">
+    {{ cartao_media_linha('MÉDIA ' ~ empresa_curta|upper, d.alcif, 'c1') }}
+    {{ cartao_media_linha(d.nome_media_lider, d.media_lider, 'c2') }}
+    {{ cartao_media_linha('DESEMPENHO', d.desempenho, 'c3') }}
+    <div class="cartao-mix">
+      {% for m in d.mix if m.mix != 'Outros' %}
+        <div class="mix-item"><span>{{ m.rotulo }}</span><b><i>$</i>{{ m.producao|compacto }}</b><b><i>%</i>{{ m.pct|pct(0) }}</b></div>
+      {% endfor %}
     </div>
   </div>
+  <div class="ger-tops">
+    {{ faixa_tops('PRINCIPAIS BANCOS', mes, d.bancos, 'nome', 'empilhado') }}
+    {{ faixa_tops('PRINCIPAIS CONVÊNIOS', mes, d.convenios, 'convenio', 'empilhado') }}
+  </div>
+  {{ evolucao(d.ev, 'ger-ev') }}
+  <div class="ger-tabelas">
+    <table class="tab-canva">
+      <thead><tr><th>PRINCIPAIS PARCEIROS</th><th class="estreita">%</th></tr></thead>
+      <tbody>
+        {% for p in d.parceiros %}<tr><td>{{ p.nome|upper }}</td><td>{{ p.pct_total|pct(0) }}</td></tr>
+        {% else %}<tr><td colspan="2" class="vazio">Sem produção no mês.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <table class="tab-canva queda">
+      <thead><tr><th>{{ d.queda.qtd }} PARCEIROS EM QUEDA</th><th>{{ d.m1|mes_sigla }}</th><th>{{ d.mes_ref|mes_sigla }}</th><th>%</th><th>VALOR</th></tr></thead>
+      <tbody>
+        {% for p in d.queda.top %}<tr><td>{{ p.nome|upper }}</td><td>{{ p.anterior|brl }}</td><td>{{ p.atual|brl }}</td><td>{{ p.queda_pct|pct(0) }}</td><td>{{ p.queda_valor|brl }}</td></tr>
+        {% else %}<tr><td colspan="5" class="vazio">Nenhum parceiro em queda.</td></tr>{% endfor %}
+      </tbody>
+      {% if d.queda.qtd %}
+      <tfoot><tr><td>TOTAL</td><td>{{ d.queda.total_anterior|brl }}</td><td>{{ d.queda.total_atual|brl }}</td>
+        <td>{{ ((d.queda.total_atual - d.queda.total_anterior) / d.queda.total_anterior)|pct(0) if d.queda.total_anterior else '-' }}</td><td>{{ d.queda.total_queda|brl }}</td></tr></tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {{ faixa_spread(d.ev, d.sp) }}
 </section>

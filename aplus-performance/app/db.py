@@ -182,7 +182,15 @@ PARAMETROS_PADRAO = [
     ("populacao_min_municipio", "15000", "População mínima para o município contar no marketshare de municípios."),
     ("presenca_criterio", "ativo", "Município presente quando há parceiro: ativo | produzindo."),
     ("variacao_base", "anterior", "Variação % dividindo pelo mês anterior (anterior) ou pelo mês atual (atual, como no Canva)."),
+    ("capa_equipe", "EQUIPE COMERCIAL", "Texto do rodapé da capa (centro)."),
+    ("capa_local", "ITABUNA/BA", "Texto do rodapé da capa (direita)."),
+    ("presidente_nome", "", "Nome na coluna central da tela Liderança (presidente / diretor). Vazio = sem coluna central."),
+    ("presidente_cargo", "PRESIDENTE / DIRETOR COMERCIAL", "Cargo exibido abaixo do nome do presidente."),
+    ("presidente_foto_url", "", "URL da foto do presidente (PNG recortado fica igual ao Canva)."),
 ]
+# Parâmetros de texto livre (os demais são números ou listas fixas).
+PARAMETROS_TEXTO = {"capa_equipe", "capa_local", "presidente_nome", "presidente_cargo", "presidente_foto_url"}
+PARAMETROS_LISTA = {"meta_share_regra", "presenca_criterio", "variacao_base"}
 
 
 def conectar() -> sqlite3.Connection:

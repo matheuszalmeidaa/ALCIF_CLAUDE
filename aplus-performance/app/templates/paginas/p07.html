@@ -1,12 +1,10 @@
-{% from "_macros.html" import cabecalho, grafico %}
-<section class="slide">
-  {{ cabecalho("Marketshare INSS por UF", mes_texto) }}
-  <div class="slide-corpo">
-    <div class="faixa-kpis">
-      <div><span class="valor">{{ d.ms.share|pct(2) }}</span><span class="rotulo">Marketshare INSS</span></div>
-      <div><span class="valor">{{ d.ms.producao_inss|brl_curto }}</span><span class="rotulo">Produção INSS</span></div>
-      <div><span class="valor">{{ d.ms.mercado|brl_curto }}</span><span class="rotulo">Mercado INSS</span></div>
-    </div>
-    {{ grafico(d.grafico, 330) }}
-  </div>
+{% from "_macros.html" import marca, caixa_tech, colunas_share %}
+<section class="slide s-share faixa-petroleo">
+  <header class="faixa-topo">
+    {{ marca('branco') }}
+    <h1>MARKETSHARE INSS</h1>
+    <h2>MAPA DE OPORTUNIDADES ({{ mes|mes_nome|upper }})</h2>
+  </header>
+  {% call caixa_tech() %}Considerando convênio INSS<br>{{ empresa_curta }} - {{ d.ms.share|pct(2) }}{% endcall %}
+  {{ colunas_share(d.barras, 'por-uf') }}
 </section>

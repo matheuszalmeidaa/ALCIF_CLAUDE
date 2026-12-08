@@ -1,0 +1,11 @@
+data/
+exemplo/
+tests/
+.venv/
+venv/
+__pycache__/
+*.pyc
+Dockerfile
+iniciar.bat
+iniciar.sh
+requirements-dev.txt

@@ -1,39 +1,45 @@
-{% from "_macros.html" import cabecalho %}
-{% set a = d.perf.atual %}{% set x = d.perf.expectativa %}
-<section class="slide">
-  {{ cabecalho("Performance da empresa", mes_texto) }}
-  <div class="slide-corpo duas-col">
-    <div class="bloco-ind">
-      <h3>Cenário atual</h3>
-      <dl>
-        <dt>Produção gerentes</dt><dd>{{ a.producao_gerentes|brl_curto }}</dd>
-        <dt>Gerentes produzindo</dt><dd>{{ a.qtd_gerentes }}</dd>
-        <dt>Produção por gerente</dt><dd>{{ a.producao_por_gerente|brl_curto }}</dd>
-        <dt class="sub">Abaixo da média</dt><dd class="sub">{{ a.abaixo_producao }}</dd>
-        <dt>Gerentes acima de {{ d.perf.corte|brl_curto }}</dt><dd>{{ a.acima_corte }}</dd>
-        <dt>Gerentes abaixo de {{ d.perf.corte|brl_curto }}</dt><dd>{{ a.abaixo_corte }}</dd>
-        <dt>Cadastros por gerente</dt><dd>{{ a.cadastros_por_gerente|decimal(1) }}</dd>
-        <dt class="sub">Abaixo da média</dt><dd class="sub">{{ a.abaixo_cadastros }}</dd>
-        <dt>Ativos por gerente</dt><dd>{{ a.ativos_por_gerente|decimal(1) }}</dd>
-        <dt class="sub">Abaixo da média</dt><dd class="sub">{{ a.abaixo_ativos }}</dd>
-        <dt>Produzindo por gerente</dt><dd>{{ a.produzindo_por_gerente|decimal(1) }}</dd>
-        <dt class="sub">Abaixo da média</dt><dd class="sub">{{ a.abaixo_produzindo }}</dd>
-      </dl>
-    </div>
-    <div class="bloco-ind destaque">
-      <h3>Expectativa</h3>
-      {% if x %}
-      <dl>
-        <dt>Produção gerentes</dt><dd>{{ x.EXP_PRODUCAO_GERENTES|brl_curto }}</dd>
-        <dt>Produção por gerente</dt><dd>{{ x.EXP_PRODUCAO_POR_GERENTE|brl_curto }}</dd>
-        <dt>Gerentes acima do corte</dt><dd>{{ x.EXP_GERENTES_ACIMA_CORTE|inteiro }}</dd>
-        <dt>Cadastros por gerente</dt><dd>{{ x.EXP_CADASTROS_POR_GERENTE|decimal(1) }}</dd>
-        <dt>Ativos por gerente</dt><dd>{{ x.EXP_ATIVOS_POR_GERENTE|decimal(1) }}</dd>
-        <dt>Produzindo por gerente</dt><dd>{{ x.EXP_PRODUZINDO_POR_GERENTE|decimal(1) }}</dd>
-      </dl>
-      {% else %}
-      <p class="vazio">Sem expectativa para o mês. Importe a base <b>metas</b> com os indicadores EXP_*.</p>
-      {% endif %}
-    </div>
+{% from "_macros.html" import marca %}
+{% set a = d.perf.atual %}{% set x = d.perf.expectativa %}{% set corte = (d.perf.corte / 1e6)|decimal(0) ~ "M" %}
+{% macro mostrador(l1, l2) -%}
+  <div class="mostrador">
+    <svg viewBox="0 0 240 240" aria-hidden="true">
+      <circle cx="120" cy="120" r="96" fill="none" stroke="#66A3AF" stroke-width="5"/>
+      {% for i in range(48) %}<line x1="120" y1="{{ 31 if i % 4 == 0 else 33 }}" x2="120" y2="43" stroke="#66A3AF" stroke-width="{{ 4.5 if i % 4 == 0 else 3.4 }}" transform="rotate({{ i * 7.5 }} 120 120)"/>{% endfor %}
+      <path d="M115 6 h10 l-5 8z M115 234 h10 l-5 -8z M234 115 v10 l-8 -5z" fill="#66A3AF"/>
+    </svg>
+    <span>{{ l1 }}{% if l2 %}<br>{{ l2 }}{% endif %}</span>
+  </div>
+{%- endmacro %}
+{% macro valor(v) %}{{ v if v not in (none, '') else '-' }}{% endmacro %}
+<section class="slide s-performance">
+  {{ marca() }}
+  <header class="tit-perf"><h1 class="titulo-navy">PERFORMANCE DA EMPRESA</h1><h2 class="sub-cond teal">MENSAL ({{ mes|mes_sigla }})</h2></header>
+  <div class="perf-bloco">
+    {{ mostrador("CENÁRIO", "ATUAL") }}
+    <dl class="perf-lista">
+      <div><dt>Produção Total<br>Gerentes Comerciais</dt><dd>{{ a.producao_gerentes|brl }}</dd></div>
+      <div><dt>Produção Por Gerente</dt><dd>{{ a.producao_por_gerente|brl }}</dd></div>
+      <div><dt>Gerentes Produzindo<br>Acima de {{ corte }}: <em>{{ a.acima_corte }}</em></dt></div>
+      <div><dt>Gerentes Produzindo<br>Abaixo de {{ corte }}: <em>{{ a.abaixo_corte }}</em></dt></div>
+      <div><dt>Cadastro</dt><dd>{{ a.cadastros_por_gerente|decimal(0) }}</dd><small>Abaixo da média <em>{{ valor(a.abaixo_cadastros) }}</em></small></div>
+      <div><dt>Ativos</dt><dd>{{ a.ativos_por_gerente|decimal(0) }}</dd><small>Abaixo da média <em>{{ valor(a.abaixo_ativos) }}</em></small></div>
+      <div><dt>Produzindo</dt><dd>{{ a.produzindo_por_gerente|decimal(0) }}</dd><small>Abaixo da média <em>{{ valor(a.abaixo_produzindo) }}</em></small></div>
+    </dl>
+  </div>
+  <div class="perf-bloco">
+    {{ mostrador("EXPECTATIVA", none) }}
+    {% if x %}
+    <dl class="perf-lista">
+      <div><dt>Produção Total<br>Gerentes Comerciais</dt><dd>{{ x.EXP_PRODUCAO_GERENTES|brl }}</dd></div>
+      <div><dt>Produção Por Gerente</dt><dd>{{ x.EXP_PRODUCAO_POR_GERENTE|brl }}</dd></div>
+      <div><dt>Gerentes Produzindo<br>Acima de {{ corte }}: <em>{{ x.EXP_GERENTES_ACIMA_CORTE|inteiro if x.EXP_GERENTES_ACIMA_CORTE is defined else 'Todos' }}</em></dt></div>
+      <div><dt>Gerentes Produzindo<br>Abaixo de {{ corte }}: <em>-</em></dt></div>
+      <div><dt>Cadastro</dt><dd>{{ x.EXP_CADASTROS_POR_GERENTE|decimal(0) }}</dd><small>Abaixo da média <em>-</em></small></div>
+      <div><dt>Ativos</dt><dd>{{ x.EXP_ATIVOS_POR_GERENTE|decimal(0) }}</dd><small>Abaixo da média <em>-</em></small></div>
+      <div><dt>Produzindo</dt><dd>{{ x.EXP_PRODUZINDO_POR_GERENTE|decimal(0) }}</dd><small>Abaixo da média <em>-</em></small></div>
+    </dl>
+    {% else %}
+      <p class="vazio perf-vazio">Sem expectativa para o mês.<br>Importe a base <b>metas</b> com os indicadores EXP_*.</p>
+    {% endif %}
   </div>
 </section>

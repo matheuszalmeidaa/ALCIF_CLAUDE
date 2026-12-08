@@ -1,12 +1,15 @@
-{% from "_macros.html" import cabecalho %}
-<section class="slide">
-  {{ cabecalho("Estrutura comercial", mes_texto) }}
-  <div class="slide-corpo centro">
-    <div class="kpis-grandes">
-      <div class="kpi-grande"><span class="valor">{{ d.e.superintendentes|inteiro }}</span><span class="rotulo">Superintendentes</span></div>
-      <div class="kpi-grande"><span class="valor">{{ d.e.regionais|inteiro }}</span><span class="rotulo">Regionais</span></div>
-      <div class="kpi-grande"><span class="valor">{{ d.e.gerentes|inteiro }}</span><span class="rotulo">Gerentes / supervisores</span></div>
-      <div class="kpi-grande destaque"><span class="valor">{{ d.e.parceiros_ativos|inteiro }}</span><span class="rotulo">Parceiros ativos</span></div>
-    </div>
+{% from "_macros.html" import marca %}
+<section class="slide s-noite s-boasvindas">
+  {{ marca('branco') }}
+  <div class="bv-centro">
+    <h1>Seja bem vindo</h1>
+    <h2>AO TIME DOS SONHOS</h2>
+    <p>São mais de {{ d.e.parceiros_ativos|mil_aprox }} parceiros espalhados por todo o Brasil. Consultoria interna especializada,
+      atendimento humanizado, mesa exclusiva e regionalizada de convênios são algumas das vantagens de ser {{ nome_empresa }}.</p>
+  </div>
+  <div class="bv-numeros">
+    <div><span>Superintendentes</span><b>{{ d.e.superintendentes|inteiro }}</b></div>
+    <div><span>Regionais</span><b>{{ d.e.regionais|inteiro }}</b></div>
+    <div><span>Comerciais</span><b>{{ d.e.gerentes|inteiro }}</b></div>
   </div>
 </section>
