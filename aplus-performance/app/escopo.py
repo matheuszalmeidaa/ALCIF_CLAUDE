@@ -71,6 +71,14 @@ def escopo_base(usuario: Usuario) -> Escopo:
     return ESCOPO_VAZIO
 
 
+def existe(conn: sqlite3.Connection, esc: Escopo) -> bool:
+    """O código do filtro precisa existir na base de hierarquia. Se não existir, nada é mostrado."""
+    if esc.empresa:
+        return True
+    cond, params = esc.cond_hierarquia()
+    return conn.execute(f"SELECT 1 FROM hierarquia WHERE {cond} LIMIT 1", params).fetchone() is not None
+
+
 def permitido(conn: sqlite3.Connection, base: Escopo, alvo: Escopo) -> bool:
     """O alvo só é permitido se todos os gerentes dele estiverem dentro do escopo base."""
     if base.empresa:

@@ -75,3 +75,34 @@ def test_sem_login_redireciona(cliente):
     c = cliente()
     r = c.get("/tela/p04", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/login")
+
+
+def _criar_usuario(conn, login, perfil, codigo):
+    from app import auth
+    conn.execute("INSERT OR REPLACE INTO usuarios (login, nome, senha_hash, perfil, codigo_hierarquia, trocar_senha) "
+                 "VALUES (?, ?, ?, ?, ?, 0)", (login, login, auth.gerar_hash("Senha@2026x"), perfil, codigo))
+    conn.commit()
+
+
+def test_filtro_com_codigo_inexistente_nao_mostra_nada(cliente, conn):
+    _criar_usuario(conn, "reg.errado", "regional", "R99")
+    c = cliente("reg.errado", "Senha@2026x")
+    for url in ["/", "/tela/p04", "/tela/p12", "/apresentacao", "/apresentacao/completa",
+                "/tela/p12?escopo=empresa", "/tela/p12?escopo=regional:R01"]:
+        r = c.get(url)
+        assert r.status_code == 403, url
+        assert "R$" not in r.text, url
+
+
+def test_filtro_sem_codigo_nao_mostra_nada(cliente, conn):
+    _criar_usuario(conn, "ger.semcodigo", "gerente", None)
+    c = cliente("ger.semcodigo", "Senha@2026x")
+    r = c.get("/tela/p04")
+    assert r.status_code == 403
+    assert "sem código de hierarquia" in r.text
+
+
+def test_mapa_de_telas_so_admin(cliente):
+    assert cliente("visualizador").get("/admin/telas").status_code == 403
+    r = cliente("admin", "Admin@1234").get("/admin/telas")
+    assert r.status_code == 200 and "18, 20, 22" in r.text

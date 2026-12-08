@@ -16,7 +16,7 @@ from . import auth, config, db, importador
 from . import escopo as esc_mod
 from . import indicadores as ind
 from .formatos import FILTROS, GLOBAIS
-from .paginas import PAGINAS, POR_ID, roteiro
+from .paginas import CATALOGO, PAGINAS, PERFIS_FILTRO, POR_ID, roteiro
 
 APP_DIR = Path(__file__).resolve().parent
 
@@ -123,6 +123,14 @@ def resolver_visao(request: Request, conn: sqlite3.Connection, usuario: auth.Usu
                    mes: str | None, escopo: str | None) -> tuple[str, esc_mod.Escopo, esc_mod.Escopo]:
     """Mês e escopo da tela. O escopo pedido nunca passa do escopo do login (RLS)."""
     base = esc_mod.escopo_base(usuario)
+    if not esc_mod.existe(conn, base):
+        # Usuário com filtro que não bate com a hierarquia: bloqueia tudo, inclusive as telas da empresa.
+        if base == esc_mod.ESCOPO_VAZIO:
+            motivo = f"o perfil {usuario.perfil} está sem código de hierarquia"
+        else:
+            motivo = f"o código {base.codigo} ({base.nivel}) não existe na base de hierarquia"
+        raise HTTPException(403, f"Seu usuário tem filtro por hierarquia, mas {motivo}. Nenhum dado é "
+                                 "mostrado até o administrador corrigir o cadastro em Admin → Usuários.")
     meses = ind.meses_disponiveis(conn)
     mes = mes or request.session.get("mes")
     if not mes or (meses and mes not in meses):
@@ -275,6 +283,14 @@ def apresentacao_completa(request: Request, mes: str | None = None, escopo: str 
     ctx = contexto_base(request, conn, usuario, slides=slides, mes=mes, mes_texto=ind.mes_texto(mes),
                         escopo=esc, modo="slide")
     return templates.TemplateResponse(request, "apresentacao_completa.html", ctx)
+
+
+# ------------------------------------------------------------------ admin: mapa de telas
+@app.get("/admin/telas", response_class=HTMLResponse)
+def admin_telas(request: Request, usuario: auth.Usuario = Depends(somente_admin),
+                conn: sqlite3.Connection = Depends(db.get_db)):
+    ctx = contexto_base(request, conn, usuario, catalogo=CATALOGO, perfis=PERFIS_FILTRO)
+    return templates.TemplateResponse(request, "admin/telas.html", ctx)
 
 
 # ------------------------------------------------------------------ admin: usuários

@@ -317,6 +317,32 @@ PAGINAS: list[Pagina] = [
 POR_ID = {p.id: p for p in PAGINAS}
 
 
+# Mapa de telas: de qual slide do Canva cada tela vem e qual filtro ela usa (Admin → Mapa de telas).
+EMPRESA_TXT = "Empresa: mesmo número para todos os logins"
+CANVA = {
+    "p01": ("1", EMPRESA_TXT), "p02": ("2", EMPRESA_TXT), "p03": ("3", EMPRESA_TXT),
+    "p04": ("4", EMPRESA_TXT), "p05": ("5", EMPRESA_TXT), "p06": ("6", EMPRESA_TXT),
+    "p07": ("7", EMPRESA_TXT), "p08": ("8", EMPRESA_TXT), "p09": ("9", EMPRESA_TXT),
+    "p10": ("10", EMPRESA_TXT),
+    "p11": ("11, 14, 30", "Superintendência e regional: uma cópia por líder do escopo do login"),
+    "p12": ("12, 15, 31", "Superintendência e regional: uma cópia por líder do escopo do login"),
+    "p13": ("13, 16, 32", "Superintendência e regional: uma cópia por líder do escopo do login"),
+    "p14": ("18, 20, 22 … 49 (pares)", "Gerente: uma cópia por gerente do escopo do login"),
+    "p15": ("19, 21, 23 … 50 (ímpares)", "Gerente: uma cópia por gerente do escopo do login"),
+    "p16": ("51", EMPRESA_TXT),
+}
+CATALOGO = [{"id": p.id, "titulo": p.titulo, "canva": CANVA[p.id][0], "filtro": CANVA[p.id][1],
+             "empresa": p.grupo == "empresa"} for p in PAGINAS]
+PERFIS_FILTRO = [
+    ("Admin", "sem filtro", "Tudo, mais usuários, importação e parâmetros."),
+    ("Admin visualizador", "sem filtro", "Tudo, sem acesso à administração."),
+    ("Superintendente", "código da superintendência",
+     "Telas da empresa + a superintendência dele, cada regional e cada gerente abaixo dele."),
+    ("Regional", "código da regional", "Telas da empresa + a regional dele e cada gerente abaixo dele."),
+    ("Gerente", "código do gerente", "Telas da empresa + só as telas dele."),
+]
+
+
 def roteiro(conn: sqlite3.Connection, esc: Escopo, incluir_empresa: bool = True) -> list[tuple[Pagina, Escopo]]:
     """Sequência de slides da apresentação, na mesma ordem do Canva:
     empresa → superintendência (P11–P13) → regional (P11–P13) → cada gerente (P14, P15) → próxima regional."""

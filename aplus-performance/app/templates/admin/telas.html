@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Mapa de telas{% endblock %}
+{% block conteudo %}
+<main class="admin">
+  <h2>Mapa de telas</h2>
+  <p class="fraco">Os 51 slides do Canva viraram 16 telas. As telas da empresa mostram o mesmo número para todo
+    mundo; as telas de hierarquia são montadas uma vez por pessoa, só dentro do escopo de quem está logado.</p>
+  <table class="tab">
+    <thead><tr><th>Tela</th><th>Nome</th><th>Slides do Canva</th><th>Filtro</th></tr></thead>
+    <tbody>
+      {% for t in catalogo %}
+        <tr><td><a href="/tela/{{ t.id }}">{{ t.id|upper }}</a></td><td>{{ t.titulo }}</td><td>{{ t.canva }}</td>
+          <td>{% if t.empresa %}<span class="fraco">{{ t.filtro }}</span>{% else %}<b>{{ t.filtro }}</b>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Perfis e filtro</h2>
+  <table class="tab">
+    <thead><tr><th>Perfil</th><th>Filtro</th><th>O que vê</th></tr></thead>
+    <tbody>
+      {% for nome, filtro, ve in perfis %}<tr><td>{{ nome }}</td><td>{{ filtro }}</td><td>{{ ve }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="nota">Usuário com filtro cujo código não existe na base de hierarquia não vê nada, nem as telas da
+    empresa: aparece um erro até o cadastro ser corrigido em Admin → Usuários.</p>
+</main>
+{% endblock %}
