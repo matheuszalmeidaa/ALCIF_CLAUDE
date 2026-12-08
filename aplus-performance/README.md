@@ -28,6 +28,11 @@ temporária (o sistema pede para trocar no primeiro acesso).
 
 ### Ver funcionando com dados fictícios
 
+**Windows, jeito rápido:** dois cliques em `iniciar_demo.bat`. Ele sobe o sistema com os dados de
+exemplo e abre o navegador em http://localhost:8000 (login `visualizador`, senha `Demo@2026`).
+
+Ou pela linha de comando:
+
 ```bash
 .venv/Scripts/python scripts/carregar_exemplo.py --csv
 ```
