@@ -22,8 +22,8 @@ PERFIS_HIERARQUIA = ("superintendente", "regional", "gerente")
 _ITERACOES = 260_000
 
 
-def gerar_hash(senha: str) -> str:
-    salt = secrets.token_hex(16)
+def gerar_hash(senha: str, salt: str | None = None) -> str:
+    salt = salt or secrets.token_hex(16)
     dk = hashlib.pbkdf2_hmac("sha256", senha.encode(), salt.encode(), _ITERACOES)
     return f"pbkdf2_sha256${_ITERACOES}${salt}${dk.hex()}"
 
@@ -45,6 +45,17 @@ def validar_forca_senha(senha: str) -> str | None:
     if senha.isdigit() or senha.isalpha():
         return "Use letras e números na senha."
     return None
+
+
+def hash_estavel(login: str, senha: str) -> str:
+    """Hash com sal derivado da chave secreta: sai igual em todas as cópias do sistema.
+
+    No Vercel várias cópias sobem ao mesmo tempo, cada uma com o próprio banco em /tmp. Com sal
+    aleatório a sessão aberta numa cópia era derrubada na outra (a sessão guarda o fim do hash).
+    """
+    from . import config
+    salt = hmac.new(config.SECRET_KEY.encode(), f"sal:{login}".encode(), hashlib.sha256).hexdigest()[:32]
+    return gerar_hash(senha, salt)
 
 
 def senha_temporaria() -> str:

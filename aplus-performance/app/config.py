@@ -42,6 +42,10 @@ API_TOKEN = os.getenv("APLUS_API_TOKEN", "")
 ADMIN_LOGIN = os.getenv("APLUS_ADMIN_LOGIN", "admin")
 ADMIN_PASSWORD = os.getenv("APLUS_ADMIN_PASSWORD", "")
 
+# Variáveis que faltam no Vercel: a tela de login avisa em vez de falhar sem explicação.
+PENDENCIAS = [nome for nome, valor in (("APLUS_SECRET_KEY", os.getenv("APLUS_SECRET_KEY")),
+                                       ("APLUS_ADMIN_PASSWORD", ADMIN_PASSWORD)) if NA_VERCEL and not valor]
+
 # Em produção (HTTPS) deixe 1 para o cookie só trafegar em conexão segura.
 COOKIE_SECURE = os.getenv("APLUS_COOKIE_SECURE", "1" if NA_VERCEL else "0") == "1"
 SESSION_MAX_AGE = int(os.getenv("APLUS_SESSION_HORAS", "12")) * 3600

@@ -29,10 +29,15 @@ def garantir_admin() -> None:
             print(f"Nenhum admin ativo e o login '{config.ADMIN_LOGIN}' já existe com outro perfil. "
                   "Defina APLUS_ADMIN_LOGIN com outro login para criar o admin.", flush=True)
             return
+        if config.NA_VERCEL and not config.ADMIN_PASSWORD:
+            # Senha temporária não serve no Vercel: cada cópia geraria uma diferente.
+            print("AVISO: defina APLUS_ADMIN_PASSWORD no Vercel para criar o login admin.", flush=True)
+            return
         senha = config.ADMIN_PASSWORD or auth.senha_temporaria()
+        senha_hash = auth.hash_estavel(config.ADMIN_LOGIN, senha) if config.NA_VERCEL else auth.gerar_hash(senha)
         conn.execute(
             "INSERT INTO usuarios (login, nome, senha_hash, perfil, trocar_senha) VALUES (?, ?, ?, 'admin', ?)",
-            (config.ADMIN_LOGIN, "Administrador", auth.gerar_hash(senha), 0 if config.ADMIN_PASSWORD else 1),
+            (config.ADMIN_LOGIN, "Administrador", senha_hash, 0 if config.ADMIN_PASSWORD else 1),
         )
         if not config.ADMIN_PASSWORD:
             print("=" * 64)
@@ -70,7 +75,7 @@ app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 templates.env.filters.update(FILTROS)
-templates.env.globals.update(nome_empresa=config.NOME_EMPRESA, PERFIS=auth.PERFIS, MODOS=importador.MODOS,
+templates.env.globals.update(pendencias_config=config.PENDENCIAS, nome_empresa=config.NOME_EMPRESA, PERFIS=auth.PERFIS, MODOS=importador.MODOS,
                              BASES=importador.BASES, PARAMETROS_TEXTO=db.PARAMETROS_TEXTO,
                              empresa_curta=config.NOME_EMPRESA.split()[0].title(), **GLOBAIS)
 

@@ -163,7 +163,7 @@ def criar_usuarios_demo(conn, hier: pd.DataFrame) -> list[tuple[str, str, str]]:
     for login, nome_u, perfil, codigo in usuarios:
         conn.execute(
             "INSERT OR REPLACE INTO usuarios (login, nome, senha_hash, perfil, codigo_hierarquia, trocar_senha) "
-            "VALUES (?, ?, ?, ?, ?, 0)", (login, nome_u, auth.gerar_hash(SENHA_DEMO), perfil, codigo))
+            "VALUES (?, ?, ?, ?, ?, 0)", (login, nome_u, auth.hash_estavel(login, SENHA_DEMO), perfil, codigo))
         criados.append((login, perfil, codigo or "-"))
     return criados
 
