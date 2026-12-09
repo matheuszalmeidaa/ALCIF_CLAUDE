@@ -91,7 +91,7 @@ def gerar(seed: int = 7) -> dict[str, pd.DataFrame]:
                               "mes_cadastro": rnd.choice(["2025-06"] * 6 + MESES), "forca": rnd.lognormvariate(0, 1)})
 
     pm, prod = [], []
-    bancos_peso = [5, 3, 3, 4, 2, 1, 1]
+    bancos_peso = ([5, 3, 3, 4, 2, 1, 1] + [1] * len(BANCOS))[:len(BANCOS)]
     for mi, mes in enumerate(MESES):
         tendencia = 1 + 0.03 * mi
         for par in parceiros:
@@ -151,7 +151,8 @@ def gerar(seed: int = 7) -> dict[str, pd.DataFrame]:
 
 def criar_usuarios_demo(conn, hier: pd.DataFrame) -> list[tuple[str, str, str]]:
     sup = hier.iloc[0]
-    reg = hier[hier.cod_regional == "R02"].iloc[0]
+    reg_r02 = hier[hier.cod_regional == "R02"]
+    reg = (reg_r02 if len(reg_r02) else hier).iloc[0]
     ger = hier.iloc[0]
     usuarios = [
         ("visualizador", "Admin visualizador (demo)", "admin_visualizador", None),

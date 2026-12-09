@@ -172,13 +172,7 @@ def bandeira(uf, url=None) -> str | None:
     return None
 
 
-def encaixe(texto, caberia: int) -> str:
-    """Fator de escala da fonte para um título caber numa linha (1 = tamanho normal)."""
-    n = len(str(texto or ""))
-    return "1" if n <= caberia else f"{max(caberia / n, 0.55):.3f}"
-
-
-FILTROS = {"encaixe": encaixe, "brl": brl, "brl_curto": brl_curto, "mm": mm, "milhoes": milhoes, "compacto": compacto,
+FILTROS = {"brl": brl, "brl_curto": brl_curto, "mm": mm, "milhoes": milhoes, "compacto": compacto,
            "mil_aprox": mil_aprox, "inteiro": inteiro, "decimal": decimal, "pct": pct, "pct_sinal": pct_sinal,
            "iniciais": iniciais, "primeiro_nome": primeiro_nome, "resto_nome": resto_nome, "mes_nome": mes_nome,
            "mes_sigla": mes_sigla, "barra_ufs": barra_ufs}

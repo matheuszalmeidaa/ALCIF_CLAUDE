@@ -3,12 +3,12 @@
   {{ marca() }}
   <div class="eq-faixa"></div>
   <div class="eq-lider">{{ foto(d.lider.nome, d.lider.foto, 'foto-quadrada') }}</div>
-  <header class="titulo-centro eq-titulo">{% set t = d.lider.titulo or nome_empresa %}<h1 style="--k:{{ t|encaixe(32) }}">{{ t }}</h1><h2>EQUIPE E INDICADORES</h2></header>
-  <div class="eq-time eq-{{ d.tamanho }}">
+  <header class="titulo-centro eq-titulo">{% set t = d.lider.titulo or nome_empresa %}<h1 data-encaixe="linha" data-linhas="2" data-min-linha="0.6" data-min="0.45">{{ t }}</h1><h2>EQUIPE E INDICADORES</h2></header>
+  <div class="eq-time eq-{{ d.tamanho }}" data-encaixe="caixa" data-checar=".eq-nome small" data-min="0.6">
     {% for p in d.equipe %}
       <a class="eq-pessoa" href="/tela/{{ 'p14' if p.nivel == 'gerente' else 'p11' }}?escopo={{ p.nivel }}:{{ p.codigo|urlencode }}">
         {{ foto(p.nome, p.foto, 'foto-quadrada') }}
-        <div class="eq-nome"><b>{{ p.nome|primeiro_nome|upper }}</b><b>{{ p.nome|resto_nome|upper }}</b><small>{{ p.descricao|upper }}</small></div>
+        <div class="eq-nome"><b data-encaixe="linha" data-grupo="eq-nome" data-min="0.7">{{ p.nome|primeiro_nome|upper }}</b><b data-encaixe="linha" data-linhas="2" data-grupo="eq-nome" data-min="0.7">{{ p.nome|resto_nome|upper }}</b><small>{{ p.descricao|upper }}</small></div>
       </a>
     {% else %}
       <p class="vazio">{{ 'Visão de gerente: sem equipe abaixo.' if esc_tela.nivel == 'gerente' else 'Sem equipe cadastrada na hierarquia.' }}</p>

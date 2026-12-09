@@ -4,7 +4,7 @@
   {{ marca('branco') }}
   {% for c in d.colunas %}
     <div class="lid-col tom-{{ tons.get(c.cor, 'noite') }} {{ 'centro' if c.centro }}">
-      <div class="lid-texto"><b>{{ c.nome|upper }}</b><span>{{ (c.cargo or '')|upper }}</span></div>
+      <div class="lid-texto" data-encaixe="caixa" data-min="0.5"><b>{{ c.nome|upper }}</b><span>{{ (c.cargo or '')|upper }}</span></div>
       {{ foto(c.nome, c.foto, 'lid-foto') }}
     </div>
   {% else %}

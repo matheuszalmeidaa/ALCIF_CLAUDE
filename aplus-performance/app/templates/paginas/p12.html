@@ -1,7 +1,7 @@
 {% from "_macros.html" import marca, cartao_media, faixa_tops, evolucao, faixa_spread, bandeira_uf %}
 <section class="slide s-desempenho">
   {{ marca() }}
-  <header class="titulo-dir">{% set t = d.lider.titulo or ('VISÃO ' ~ nome_empresa) %}<h1 style="--k:{{ t|encaixe(26) }}">{{ t }}</h1><h2>DESEMPENHO E EXPANSÃO REGIONAL</h2></header>
+  <header class="titulo-dir">{% set t = d.lider.titulo or ('VISÃO ' ~ nome_empresa) %}<h1 data-encaixe="linha" data-linhas="2" data-min-linha="0.5" data-min="0.4">{{ t }}</h1><h2>DESEMPENHO E EXPANSÃO REGIONAL</h2></header>
   <div class="dsp-cartoes">
     {{ cartao_media('MÉDIA ' ~ empresa_curta|upper, d.alcif, classe='c1') }}
     {{ cartao_media('DESEMPENHO', d.desempenho, abaixo=d.desempenho, classe='c1 recortado') }}
@@ -11,17 +11,18 @@
     {{ faixa_tops('PRINCIPAIS CONVÊNIOS', mes, d.convenios, 'convenio') }}
   </div>
   {{ evolucao(d.ev, 'dsp-ev') }}
-  <div class="dsp-ufs" style="--n: {{ [d.ufs|length, 1]|max }}">
-    {% if d.ufs %}
+  <div class="dsp-ufs" style="--n: {{ [d.ufs_por_bloco, 1]|max }}" data-encaixe="caixa" data-checar="th, td" data-min="0.45">
+    {% for bloco in d.ufs_blocos %}
     <table class="tab-ufs">
-      <thead><tr><th></th>{% for u in d.ufs %}<th><em>{{ u.uf }}</em>{{ bandeira_uf(u.uf, u.bandeira) }}<span class="chip">{{ u.presenca|pct(1) }}</span></th>{% endfor %}</tr></thead>
+      <thead><tr><th></th>{% for u in bloco %}<th><em>{{ u.uf }}</em>{{ bandeira_uf(u.uf, u.bandeira) }}<span class="chip">{{ u.presenca|pct(1) }}</span></th>{% endfor %}{% for _ in range(d.ufs_por_bloco - bloco|length) %}<th></th>{% endfor %}</tr></thead>
       <tbody>
-        <tr><th>QNT DE MUNICÍPIOS</th>{% for u in d.ufs %}<td>{{ u.municipios|inteiro }}</td>{% endfor %}</tr>
-        <tr><th>COM MAIS DE {{ d.pop_min|mil_aprox|upper }} HABITANTES</th>{% for u in d.ufs %}<td>{{ u.acima|inteiro }}</td>{% endfor %}</tr>
-        <tr><th>PRESENTE</th>{% for u in d.ufs %}<td>{{ u.presentes|inteiro }}</td>{% endfor %}</tr>
+        <tr><th>QNT DE MUNICÍPIOS</th>{% for u in bloco %}<td>{{ u.municipios|inteiro }}</td>{% endfor %}{% for _ in range(d.ufs_por_bloco - bloco|length) %}<td></td>{% endfor %}</tr>
+        <tr><th>COM MAIS DE {{ d.pop_min|mil_aprox|upper }} HABITANTES</th>{% for u in bloco %}<td>{{ u.acima|inteiro }}</td>{% endfor %}{% for _ in range(d.ufs_por_bloco - bloco|length) %}<td></td>{% endfor %}</tr>
+        <tr><th>PRESENTE</th>{% for u in bloco %}<td>{{ u.presentes|inteiro }}</td>{% endfor %}{% for _ in range(d.ufs_por_bloco - bloco|length) %}<td></td>{% endfor %}</tr>
       </tbody>
     </table>
-    {% else %}<p class="vazio">Sem UFs nessa visão.</p>{% endif %}
+    {% endfor %}
+    {% if not d.ufs %}<p class="vazio">Sem UFs nessa visão.</p>{% endif %}
   </div>
   {{ faixa_spread(d.ev, d.sp) }}
 </section>

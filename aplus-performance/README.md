@@ -124,6 +124,21 @@ por UF, bandeiras e logos. Fotos das pessoas entram pela coluna `foto_url` da hi
 recortado fica igual ao Canva); sem foto, aparecem as iniciais. Logos de banco e convênio vêm da
 coluna `logo_url`, e sem ela o sistema procura `app/static/img/logos/<nome>.png`.
 
+**Encaixe automático** (`app/static/js/encaixe.js`): o slide tem tamanho fixo e o dado não. Depois
+de desenhada, cada tela se ajusta sozinha ao volume de dados, sem ninguém mexer:
+
+- nome ou título comprido diminui a fonte até caber; se mesmo assim não couber, quebra em duas
+  linhas; só no último caso ganha reticências (o nome inteiro aparece ao passar o mouse);
+- rótulo embaixo de coluna fica na largura da própria coluna, quebra linha e diminui junto com os
+  vizinhos, então nunca encosta no rótulo do lado;
+- as colunas de marketshare baixam até nenhum valor ou bandeira bater na caixa de destaque;
+- tabelas (UFs, meta por UF, parceiros) diminuem a fonte até todas as linhas caberem; com mais de
+  14 UFs a tabela de UFs quebra em dois blocos;
+- valor muito grande nos principais bancos/convênios vira formato curto (R$ 1,1 bi);
+- as listas de municípios enchem um painel, passam pro seguinte e o resto vira "+ N municípios".
+
+Tudo em `em`: o ajuste vale pra qualquer tamanho de tela, pra apresentação e pro PDF.
+
 Textos da capa e o presidente/diretor da tela de Liderança ficam em Admin → Parâmetros
 (`capa_equipe`, `capa_local`, `presidente_nome`, `presidente_cargo`, `presidente_foto_url`).
 
@@ -197,7 +212,8 @@ app/
   mapa_brasil.py   contorno dos estados para o mapa da P04
   demo.py          dados fictícios de demonstração
   templates/       HTML (paginas/p01..p16.html = uma tela cada, no padrão visual da apresentação)
-  static/          CSS (gráficos em HTML/CSS, sem JS), fontes, logos, bandeiras (funciona sem internet)
+  static/          CSS (gráficos em HTML/CSS), js/encaixe.js (encaixe automático), fontes, logos,
+                   bandeiras (funciona sem internet)
 api/index.py       entrada da função no Vercel
 scripts/
   carregar_exemplo.py   carrega os dados fictícios no banco local

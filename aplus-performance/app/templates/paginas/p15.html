@@ -17,20 +17,15 @@
       <div class="pz-rot pz-aus">AUSENTE<br>{{ d.mun.ausentes|length }}</div>
     </div>
   </div>
-  <div class="lista-mun presente">
+  {% set uf_junto = d.ufs|length > 1 %}
+  <div class="lista-mun presente" data-encaixe="fluxo" data-fluxo="presente" data-sobra="{{ d.sobra_presentes }}" data-rotulo="municípios">
     <h3>PRESENTE</h3>
-    <ul>{% for m in d.presentes %}<li><span>{{ m.municipio }}{% if d.ufs|length > 1 %} · {{ m.uf }}{% endif %}</span><span>{{ m.populacao|inteiro }}</span></li>{% else %}<li class="vazio">Nenhum município presente.</li>{% endfor %}
-      {% if d.sobra_presentes %}<li class="sobra">+ {{ d.sobra_presentes }} municípios</li>{% endif %}</ul>
+    <ul>{% for m in d.presentes %}<li data-item><span title="{{ m.municipio }}">{{ m.municipio }}{% if uf_junto %} · {{ m.uf }}{% endif %}</span><span>{{ m.populacao|inteiro }}</span></li>{% else %}<li class="vazio">Nenhum município presente.</li>{% endfor %}</ul>
   </div>
-  {% for col in d.ausentes_cols %}
-    {% set primeira = loop.first %}{% set ultima = loop.last %}
-    {% if primeira or col %}
-    <div class="lista-mun ausente">
-      <h3>AUSENTE</h3>
-      <ul>{% for m in col %}<li><span>{{ m.municipio }}{% if d.ufs|length > 1 %} · {{ m.uf }}{% endif %}</span><span>{{ m.populacao|inteiro }}</span></li>{% endfor %}
-        {% if primeira and not col %}<li class="vazio">Sem municípios ausentes.</li>{% endif %}
-        {% if ultima and d.sobra_ausentes %}<li class="sobra">+ {{ d.sobra_ausentes }} municípios</li>{% endif %}</ul>
-    </div>
-    {% endif %}
-  {% endfor %}
+  {#- Ausentes: enchem o primeiro painel e continuam no segundo; o que não couber vira "+ N municípios" -#}
+  <div class="lista-mun ausente" data-encaixe="fluxo" data-fluxo="ausente" data-sobra="{{ d.sobra_ausentes }}" data-rotulo="municípios">
+    <h3>AUSENTE</h3>
+    <ul>{% for m in d.ausentes %}<li data-item><span title="{{ m.municipio }}">{{ m.municipio }}{% if uf_junto %} · {{ m.uf }}{% endif %}</span><span>{{ m.populacao|inteiro }}</span></li>{% else %}<li class="vazio">Sem municípios ausentes.</li>{% endfor %}</ul>
+  </div>
+  {% if d.ausentes %}<div class="lista-mun ausente" data-encaixe="fluxo" data-fluxo="ausente"><h3>AUSENTE</h3><ul></ul></div>{% endif %}
 </section>

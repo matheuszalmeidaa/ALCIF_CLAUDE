@@ -29,13 +29,13 @@
   <div class="item-logo {{ classe }}">
     <div class="anel">{{ logo_circulo(nome, url) }}</div>
     <div class="item-texto">
-      <div class="item-nome">{{ nome|upper }}</div>
+      <div class="item-nome" data-encaixe="linha" data-linhas="2" data-grupo="item-nome" data-min="0.6" title="{{ nome }}">{{ nome|upper }}</div>
       <svg class="fio" viewBox="0 0 160 14" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 13 L12 3 H150" fill="none" stroke="currentColor" stroke-width="1.2"/>
         <path d="M62 3 H92" stroke="currentColor" stroke-width="3.2"/>
         <circle cx="153" cy="3" r="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/>
       </svg>
-      {% for rotulo, valor in linhas %}<div class="item-linha">{{ rotulo }}: {{ valor }}</div>{% endfor %}
+      {% for l in linhas %}<div class="item-linha" data-encaixe="linha" data-grupo="item-linha" data-min="0.6"{% if l|length > 2 %} data-curto="{{ l[0] }}: {{ l[2] }}"{% endif %}>{{ l[0] }}: {{ l[1] }}</div>{% endfor %}
     </div>
   </div>
 {%- endmacro %}
@@ -59,16 +59,16 @@
 
 {#- Colunas das telas de marketshare (P05, P06, P07) -#}
 {% macro colunas_share(b, classe="") -%}
-  <div class="colunas-share {{ classe }}">
-    {% if b.linha is not none %}<div class="linha-media" style="bottom: calc(var(--base) + {{ '%.2f'|format(b.linha) }}em)"></div>{% endif %}
+  <div class="colunas-share {{ classe }}" data-encaixe="colunas">
+    {% if b.linha is not none %}<div class="linha-media" style="bottom: calc(var(--base) + var(--f, 1) * {{ '%.2f'|format(b.linha) }}em)"></div>{% endif %}
     {% for i in b.itens %}
       <div class="col">
         <div class="col-topo">
           {% if i.bandeira is defined %}{{ bandeira_uf(i.rotulo, i.bandeira, "mini") }}{% endif %}
           <span class="col-valor">{{ i.valor|pct(1 if i.fmt == 'pct1' else 2) }}</span>
         </div>
-        <div class="col-barra" style="height: {{ '%.2f'|format(i.altura) }}em"></div>
-        <div class="col-rotulo">{{ i.rotulo }}{% if i.sub is defined %}<small>{{ i.sub }}</small>{% endif %}</div>
+        <div class="col-barra" style="height: calc(var(--f, 1) * {{ '%.2f'|format(i.altura) }}em)"></div>
+        <div class="col-rotulo" data-encaixe="caixa" data-grupo="col-rotulo" data-min="0.5"><span>{{ i.rotulo }}</span>{% if i.sub is defined %}<small>{{ i.sub }}</small>{% endif %}</div>
       </div>
     {% else %}
       <p class="vazio">Sem dados no mês.</p>
@@ -81,7 +81,7 @@
   <div class="cartao-media {{ classe }}">
     <h4>{{ titulo }}</h4>
     <div class="cm-linha cm-faixa {{ 'com-abaixo' if abaixo }}">
-      <div class="cm-item"><span>Produção</span><b class="grande">{{ b.producao_por_gerente|brl }}</b></div>
+      <div class="cm-item"><span>Produção</span><b class="grande" data-encaixe="linha" data-grupo="cm-grande">{{ b.producao_por_gerente|brl }}</b></div>
       {% if abaixo %}<div class="cm-item"><span>Gerentes abaixo da média</span><b class="grande">{{ abaixo.abaixo_media_producao if abaixo.abaixo_media_producao is not none else '-' }}</b></div>{% endif %}
     </div>
     <div class="cm-linha">
@@ -95,7 +95,7 @@
       <div class="cm-item"><span>Spread</span><b>{{ b.spread|pct(2) }}</b></div>
     </div>
     <div class="cm-linha cm-faixa {{ 'com-abaixo' if abaixo }}">
-      <div class="cm-item"><span>Resultado</span><b class="grande">{{ b.resultado_por_gerente|brl }}</b></div>
+      <div class="cm-item"><span>Resultado</span><b class="grande" data-encaixe="linha" data-grupo="cm-grande">{{ b.resultado_por_gerente|brl }}</b></div>
       {% if abaixo %}<div class="cm-item"><span>Gerentes abaixo da média</span><b class="grande">{{ abaixo.abaixo_media_resultado if abaixo.abaixo_media_resultado is not none else '-' }}</b></div>{% endif %}
     </div>
   </div>
@@ -106,14 +106,14 @@
   <div class="cartao-ml {{ classe }}">
     <h4>{{ titulo }}</h4>
     <div class="ml-grade">
-      <div><span>Produção</span><b class="grande">{{ b.producao_por_gerente|brl }}</b></div>
+      <div><span>Produção</span><b class="grande" data-encaixe="linha" data-grupo="ml-grande">{{ b.producao_por_gerente|brl }}</b></div>
       <div><span>Cadastro</span><b>{{ b.cadastros_por_gerente|decimal(0) }}</b></div>
       <div><span>Ativos</span><b>{{ b.ativos_por_gerente|decimal(0) }}</b></div>
       <div><span>Produzindo</span><b>{{ b.produzindo_por_gerente|decimal(0) }}</b></div>
       <div><span>Produtividade da carteira</span><b>{{ b.produtividade|pct(0) }}</b></div>
       <div><span>Marketshare de municípios</span><b>{{ b.ms_municipios|pct(1) }}</b></div>
       <div><span>Spread</span><b>{{ b.spread|pct(2) }}</b></div>
-      <div><span>Resultado</span><b class="grande">{{ b.resultado_por_gerente|brl }}</b></div>
+      <div><span>Resultado</span><b class="grande" data-encaixe="linha" data-grupo="ml-grande">{{ b.resultado_por_gerente|brl }}</b></div>
     </div>
   </div>
 {%- endmacro %}
@@ -124,7 +124,7 @@
     <div class="ft-titulo"><b>{{ titulo }}</b><small>Produção em {{ mes_ref[:4] }} ({{ mes_ref|mes_sigla }})</small></div>
     <div class="ft-itens">
       {% for i in itens %}
-        {{ item_logo(i[campo_nome], i.logo, [("Produção", (i.producao|brl) ~ " (" ~ (i.pct_total|pct(0)) ~ ")"), ("Resultado", i.resultado|brl), ("Spread", i.spread|pct(2))], "compacto") }}
+        {{ item_logo(i[campo_nome], i.logo, [("Produção", (i.producao|brl) ~ " (" ~ (i.pct_total|pct(0)) ~ ")", (i.producao|brl_curto) ~ " (" ~ (i.pct_total|pct(0)) ~ ")"), ("Resultado", i.resultado|brl, i.resultado|brl_curto), ("Spread", i.spread|pct(2))], "compacto") }}
       {% else %}<p class="vazio">Sem produção no mês.</p>{% endfor %}
     </div>
   </div>
@@ -158,7 +158,7 @@
       <div class="fs-titulo">Comparativo spread <span class="icone-pct">%</span></div>
       <div class="fs-blocos">
         {% for s in ev.spread %}
-          <div class="fs-bloco"><div class="fs-barra" style="height: {{ '%.2f'|format(s.altura) }}em; background: {{ s.cor }}"><span>{{ s.valor|pct(2) }}</span></div><span>{{ s.mes|mes_nome|upper }}</span></div>
+          <div class="fs-bloco"><div class="fs-barra" style="--h: {{ '%.2f'|format(s.altura) }}em; background: {{ s.cor }}"><span>{{ s.valor|pct(2) }}</span></div><span>{{ s.mes|mes_nome|upper }}</span></div>
         {% endfor %}
       </div>
     </div>
@@ -166,7 +166,7 @@
       <div class="fs-lista">
         <div class="fs-sub">{{ titulo }}</div>
         {% for p in lista %}
-          <div class="fs-linha"><span class="fs-nome">{{ p.nome|upper }}</span><span class="fs-trilho"><span class="fs-barra-h" style="width: {{ '%.1f'|format(p.largura) }}%; background: {{ p.cor }}">{{ p.spread|pct(2) }}</span></span></div>
+          <div class="fs-linha"><span class="fs-nome" data-encaixe="linha" data-grupo="fs-nome" data-min="0.7" title="{{ p.nome }}">{{ p.nome|upper }}</span><span class="fs-trilho"><span class="fs-barra-h" style="width: {{ '%.1f'|format(p.largura) }}%; background: {{ p.cor }}">{{ p.spread|pct(2) }}</span></span></div>
         {% else %}
           <p class="vazio mini">Sem parceiros com produção a partir de {{ sp.minimo|brl }}.</p>
         {% endfor %}
@@ -178,7 +178,7 @@
 {#- Cabeçalho das telas de pessoa (P14, P15): foto redonda + nome -#}
 {% macro cabeca_pessoa(lider, sub=none) -%}
   <header class="cabeca-pessoa {{ 'com-sub' if sub }}">
-    <div class="cp-linha">{{ foto(lider.nome, lider.foto, "foto-redonda") }}<h1 style="--k:{{ lider.nome|encaixe(22) }}">{{ (lider.nome or '')|upper }}</h1></div>
+    <div class="cp-linha">{{ foto(lider.nome, lider.foto, "foto-redonda") }}<h1 data-encaixe="linha" data-linhas="{{ 1 if sub else 2 }}" data-min-linha="0.6" data-min="0.45">{{ (lider.nome or '')|upper }}</h1></div>
     {% if sub %}<div class="cabeca-sub">{{ sub }}</div>{% endif %}
   </header>
 {%- endmacro %}

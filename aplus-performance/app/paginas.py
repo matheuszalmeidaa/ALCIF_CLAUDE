@@ -219,6 +219,9 @@ def _spread_parceiros(conn, mes, esc) -> dict:
     return sp
 
 
+UFS_POR_BLOCO = 14
+
+
 def p12(conn, mes, esc):
     alcif = ind.bloco_indicadores(conn, mes, ind.EMPRESA)
     desempenho = ind.bloco_indicadores(conn, mes, esc, media_ref=alcif)
@@ -227,7 +230,11 @@ def p12(conn, mes, esc):
     for u in ufs:
         u["bandeira"] = info.get(u["uf"], {}).get("bandeira")
         u["presenca"] = (u["presentes"] / u["acima"]) if u["acima"] else None
+    # Até UFS_POR_BLOCO estados numa linha; acima disso a tabela quebra em blocos do mesmo tamanho.
+    blocos = max(1, math.ceil(len(ufs) / UFS_POR_BLOCO))
+    por_bloco = math.ceil(len(ufs) / blocos) if ufs else 0
     return {
+        "ufs_blocos": [ufs[i:i + por_bloco] for i in range(0, len(ufs), por_bloco or 1)], "ufs_por_bloco": por_bloco,
         "lider": esc_mod.lider(conn, esc), "alcif": alcif, "desempenho": desempenho,
         "bancos": ind.top_bancos(conn, mes, esc), "convenios": ind.top_convenios(conn, mes, esc),
         "ev": _evolucao(conn, mes, esc), "ufs": ufs, "sp": _spread_parceiros(conn, mes, esc),
@@ -265,9 +272,9 @@ def p14(conn, mes, esc):
     }
 
 
-# Quantas linhas cabem nas listas da P15 (o resto vira "+ N municípios").
-CABE_PRESENTES = 46
-CABE_AUSENTES_COLUNA = 56
+# Até quantos municípios a P15 manda pra tela. Quantos aparecem de fato quem decide é o encaixe
+# automático (static/js/encaixe.js): enche os painéis e o resto vira "+ N municípios".
+MAX_LISTA_MUNICIPIOS = 300
 
 
 def p15(conn, mes, esc):
@@ -279,7 +286,7 @@ def p15(conn, mes, esc):
     presentes, ausentes = mun["presentes"], mun["ausentes"]
     total = len(presentes) + len(ausentes)
     pct_pres = len(presentes) / total if total else 0
-    cab = CABE_AUSENTES_COLUNA
+    n = MAX_LISTA_MUNICIPIOS
 
     def pos(inicio, fim):  # posição (% do quadrado) do rótulo no meio da fatia; 0° = topo, sentido horário
         a = math.radians((inicio + fim) / 2)
@@ -291,8 +298,8 @@ def p15(conn, mes, esc):
         "pos_pres": pos(0, graus), "pos_aus": pos(graus, 360),
         "lider": lider, "ufs": [{"uf": u, **info.get(u, {})} for u in ufs], "mun": mun, "ms": ms,
         "pct_presente": pct_pres, "graus": round(graus, 2),
-        "presentes": presentes[:CABE_PRESENTES], "sobra_presentes": max(0, len(presentes) - CABE_PRESENTES),
-        "ausentes_cols": [ausentes[:cab], ausentes[cab:2 * cab]], "sobra_ausentes": max(0, len(ausentes) - 2 * cab),
+        "presentes": presentes[:n], "sobra_presentes": max(0, len(presentes) - n),
+        "ausentes": ausentes[:n], "sobra_ausentes": max(0, len(ausentes) - n),
     }
 
 

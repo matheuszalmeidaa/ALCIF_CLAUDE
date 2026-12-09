@@ -3,7 +3,7 @@
 <section class="slide s-meta">
   {{ marca() }}
   <header class="titulo-meta"><h1>META PRODUÇÃO POR REGIONAL</h1><h2>CRESCIMENTO DE SHARE POR ESTADO</h2>{% if d.lider.nome %}<p>{{ d.lider.titulo }}</p>{% endif %}</header>
-  <div class="meta-tabela" style="--n: {{ [m.linhas|length, 1]|max }}">
+  <div class="meta-tabela {{ 'densa' if m.linhas|length > 12 }}" style="--n: {{ [m.linhas|length, 1]|max }}" data-encaixe="caixa" data-checar=".mt-cab span, .mt-linha > span" data-min="0.45">
     <div class="mt-cab"><span></span><span>PRODUÇÃO BANCO</span><span>SHARE ATUAL</span><span>PRODUÇÃO {{ empresa_curta|upper }}</span><span>META SHARE</span><span>META PRODUÇÃO</span></div>
     {% for l in m.linhas %}
       <div class="mt-linha">
