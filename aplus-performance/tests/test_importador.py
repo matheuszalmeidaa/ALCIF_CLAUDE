@@ -72,3 +72,15 @@ def test_avisa_gerente_fora_da_hierarquia(conn):
     r = importador.importar(conn, "producao", df, "substituir_meses")
     assert any("GXXX" in a for a in r.avisos)
     conn.rollback()
+
+
+def test_supervisor_e_o_mesmo_nivel_do_gerente():
+    import pandas as pd
+    from app import importador as im
+    hier = pd.DataFrame({"ID Supervisor": ["G9"], "Supervisor": ["Fulano"], "Cod Regional": ["R9"],
+                         "Regional": ["Reg 9"], "ID Superintendente": ["S9"], "Superintendente": ["Sup 9"]})
+    df = im.preparar(hier.astype(str), im.BASES["hierarquia"])
+    assert df.iloc[0]["cod_gerente"] == "G9" and df.iloc[0]["nome_gerente"] == "Fulano"
+    assert df.iloc[0]["cod_regional"] == "R9" and df.iloc[0]["cod_superintendente"] == "S9"
+    prod = pd.DataFrame({"mes": ["2026-09"], "cod_supervisor": ["G9"], "valor_producao": ["1.000,00"]})
+    assert im.preparar(prod, im.BASES["producao"]).iloc[0]["cod_gerente"] == "G9"

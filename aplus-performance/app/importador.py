@@ -84,7 +84,11 @@ BASES: dict[str, Base] = {
             Coluna("ativo", "flag", False, "1/0 ou S/N (padrão 1)", "1"),
         ],
         apelidos={"supervisor": "nome_gerente", "nome_supervisor": "nome_gerente", "gerente": "nome_gerente",
-                  "regional": "nome_regional", "superintendente": "nome_superintendente"},
+                  "regional": "nome_regional", "superintendente": "nome_superintendente",
+                  **{f"{p}_{n}": f"cod_{alvo}" for p in ("cod", "id", "codigo")
+                     for n, alvo in (("supervisor", "gerente"), ("gerente", "gerente"),
+                                     ("regional", "regional"), ("superintendente", "superintendente"))
+                     if f"{p}_{n}" != f"cod_{alvo}"}},
     ),
     "producao": Base(
         nome="producao", titulo="Produção (realizado)", tabela="producao", frequencia="Mensal / diária",
@@ -103,7 +107,9 @@ BASES: dict[str, Base] = {
             Coluna("vlr_resultado", "numero", False, "Resultado (R$)", "300,00"),
         ],
         apelidos={"producao": "vlr_producao", "valor_producao": "vlr_producao", "valor": "vlr_producao",
-                  "receita": "vlr_receita", "resultado": "vlr_resultado", "produto": "convenio"},
+                  "receita": "vlr_receita", "resultado": "vlr_resultado", "produto": "convenio",
+                  **{f"{p}_{n}": "cod_gerente" for p in ("cod", "id", "codigo") for n in ("supervisor", "gerente")
+                     if f"{p}_{n}" != "cod_gerente"}},
     ),
     "parceiros_mes": Base(
         nome="parceiros_mes", titulo="Parceiros no mês", tabela="parceiros_mes", frequencia="Mensal",
@@ -122,7 +128,9 @@ BASES: dict[str, Base] = {
             Coluna("flag_produzindo", "flag", False, "Produziu no mês (1/0)", "1"),
         ],
         apelidos={"cadastro": "flag_cadastro", "ativo": "flag_ativo", "produzindo": "flag_produzindo",
-                  "flag_cadastro_mes": "flag_cadastro", "parceiro": "nome_parceiro"},
+                  "flag_cadastro_mes": "flag_cadastro", "parceiro": "nome_parceiro",
+                  **{f"{p}_{n}": "cod_gerente" for p in ("cod", "id", "codigo") for n in ("supervisor", "gerente")
+                     if f"{p}_{n}" != "cod_gerente"}},
     ),
     "mercado_inss": Base(
         nome="mercado_inss", titulo="Mercado INSS", tabela="mercado_inss", frequencia="Mensal",
